@@ -3404,7 +3404,7 @@ function CentralAvisosModal({ central, limites = [], fechamento = null, onVerFec
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <button type="button" className="tap" onClick={() => setParadosAberto(a => !a)} aria-expanded={paradosAberto}
               style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 8, border: "none", background: "transparent", color: C.ink, cursor: "pointer", fontFamily: "inherit", padding: "4px 0", textAlign: "left" }}>
-              <span style={{ fontWeight: 700, fontSize: 12.5, textTransform: "uppercase", letterSpacing: 0.4 }}>Paradas há mais de {PARADA_DIAS} dias</span>
+              <span style={{ fontWeight: 700, fontSize: 12.5, textTransform: "uppercase", letterSpacing: 0.4 }}>Atrasadas há mais de {PARADA_DIAS} dias</span>
               <span style={{ fontSize: 11, fontWeight: 700, color: C.muted, background: C.border, borderRadius: 10, padding: "1px 8px" }}>{central.parados.length}</span>
               <ChevronDown size={18} color={C.muted} style={{ marginLeft: "auto", transform: paradosAberto ? "rotate(180deg)" : "none", transition: "transform .2s ease" }} />
             </button>
@@ -4582,11 +4582,12 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
     }
     if (analise === "evolucao") {
       let melhor = null;
-      for (let i = inicioIdx; i < mesNumVisto; i++) if (melhor === null || saldosPorMes[i] > saldosPorMes[melhor]) melhor = i;
+      // Só meses fechados: o mês em andamento ainda não disputa.
+      for (let i = inicioIdx; i < mesNumVisto; i++) if (`${mesAtual.slice(0, 4)}-${String(i + 1).padStart(2, "0")}` < currentMonth() && (melhor === null || saldosPorMes[i] > saldosPorMes[melhor])) melhor = i;
       return [
         { rotulo: "Saldo acumulado", valor: fmtBRL(acumAtual), sub: `desde ${MESES[inicioIdx].toLowerCase()}`, cor: acumAtual < 0 ? C.coral : C.emerald, mask: true },
         { rotulo: "Média paga por mês", valor: ritmo.disponivel ? fmtBRL(ritmo.mediaMensal) : "—", sub: ritmo.disponivel ? (() => { const n = ritmo.meses.map(mk => MESES[Number(mk.slice(5, 7)) - 1].slice(0, 3)); return `${n.length > 1 ? `${n[0]}–${n[n.length - 1]}` : n[0]} · meses fechados`; })() : "sem histórico", mask: true },
-        ...(melhor !== null ? [{ rotulo: "Melhor mês", valor: MESES[melhor], sub: `saldo realizado ${fmtBRL(saldosPorMes[melhor])}${melhor === mesNumVisto - 1 && mesAtual === currentMonth() ? " · em andamento" : ""}`, mask: true }] : [])
+        ...(melhor !== null ? [{ rotulo: "Melhor mês", valor: MESES[melhor], sub: `saldo realizado ${fmtBRL(saldosPorMes[melhor])} · meses fechados`, mask: true }] : [])
       ];
     }
     if (analise === "custos") {
@@ -4793,8 +4794,8 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
                 {analise === "custos" && porFonte.length > 0 && (
         <div className="in cardAn" style={{ background: C.card, boxShadow: sombraAn(), borderRadius: 16, padding: 20, marginBottom: 20, animationDelay: "40ms", display: "flex", flexDirection: "column" }}>
           <TituloCard Icone={IcoDonut} direita={mesLabel}>Custos por fonte</TituloCard>
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-            <BarraEmpilhada altura={88} espaco={14} dados={porFonte} corDe={fonteColor} hidden={hidden} nota={meiosMes.join(" · ")} totalLabel="Lançado (pago + a pagar)" />
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-start", paddingTop: 10 }}>
+            <BarraEmpilhada altura={88} espaco={18} dados={porFonte} corDe={fonteColor} hidden={hidden} nota={meiosMes.join(" · ")} totalLabel="Lançado (pago + a pagar)" />
           </div>
         </div>
         )}
@@ -4802,8 +4803,8 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
                 {analise === "receitas" && porCategoria.length > 0 && (
         <div className="in cardAn" style={{ background: C.card, boxShadow: sombraAn(), borderRadius: 16, padding: 20, marginBottom: 20, animationDelay: "120ms", display: "flex", flexDirection: "column" }}>
           <TituloCard Icone={IcoDonut} direita={mesLabel}>Receitas por título</TituloCard>
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-            <BarraEmpilhada altura={88} espaco={14} dados={porCategoria} corDe={catColor} hidden={hidden} />
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-start", paddingTop: 10 }}>
+            <BarraEmpilhada altura={88} espaco={18} dados={porCategoria} corDe={catColor} hidden={hidden} />
           </div>
         </div>
         )}
@@ -4822,7 +4823,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
           )}
           <div style={{ width: "100%", flex: 1, minHeight: 300 }}>
             <ResponsiveContainer width="100%" height="100%" minHeight={300}>
-              <BarChart data={tendencia} barGap={4} barCategoryGap="24%" margin={{ top: 18 }}>
+              <BarChart data={tendencia} barGap={8} barCategoryGap="24%" margin={{ top: 18 }}>
                 <defs>
                   <linearGradient id="gPago" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={C.gradOut[0]} /><stop offset="100%" stopColor={C.gradOut[1]} />
@@ -4837,11 +4838,11 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
                 <Tooltip content={<RichTooltip modo="saldo" colorMap={{ Pago: "#E8434F", Recebido: "#00B98A" }} />} />
                 <Bar dataKey="Pago" fill="url(#gPago)" radius={[4, 4, 0, 0]} onClick={(d) => { const k = d && (d.mesKey || (d.payload && d.payload.mesKey)); if (k) escolherMes(k); }} cursor="pointer">
                   {tendencia.map((d, i) => <Cell key={i} fillOpacity={d.fora ? 0.3 : d.sel ? 1 : 0.72} />)}
-                  <LabelList dataKey="Pago" position="top" formatter={rotuloK} style={{ fontSize: 10, fill: C.muted }} />
+                  <LabelList dataKey="Pago" position="top" dx={-4} formatter={rotuloK} style={{ fontSize: 10, fill: C.muted }} />
                 </Bar>
                 <Bar dataKey="Recebido" fill="url(#gRecebido)" radius={[4, 4, 0, 0]} onClick={(d) => { const k = d && (d.mesKey || (d.payload && d.payload.mesKey)); if (k) escolherMes(k); }} cursor="pointer">
                   {tendencia.map((d, i) => <Cell key={i} fillOpacity={d.fora ? 0.3 : d.sel ? 1 : 0.72} />)}
-                  <LabelList dataKey="Recebido" position="top" formatter={rotuloK} style={{ fontSize: 10, fill: C.muted }} />
+                  <LabelList dataKey="Recebido" position="top" dx={4} formatter={rotuloK} style={{ fontSize: 10, fill: C.muted }} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -4927,7 +4928,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
         </div>
         )}
 
-        {fase(3) && analise === "evolucao" && movConta.rows.length >= 2 && movConta.contas.length > 0 && (
+        {analise === "evolucao" && movConta.rows.length >= 2 && movConta.contas.length > 0 && (
         <div className="in cardAn" style={{ background: C.card, boxShadow: sombraAn(), borderRadius: 16, padding: 20, marginBottom: 20, animationDelay: "280ms", display: "flex", flexDirection: "column", alignSelf: "stretch" }}>
           <TituloCard Icone={IcoLinha} mb={8}>Movimento por conta</TituloCard>
           <div style={{ fontSize: 11.5, color: C.faint, marginBottom: 10 }}>Acumulado: entradas menos saídas de cada conta desde {MESES[inicioIdx].toLowerCase()} (movimento, sem saldo inicial)</div>
@@ -5012,7 +5013,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
       )}
       {analise === "comparar" && <CompararMesesPane custos={custos} receitas={receitas} mes={mesAtual} hidden={hidden} />}
       {analise === "compromissos" && <CompromissosPane comp={compromissos} custos={custos} mes={mesAtual} mesLabel={mesLabel} hidden={hidden} onAdd={onAddComp} onUpdate={onUpdateComp} onRemove={onRemoveComp} />}
-      {fase(3) && analise === "evolucao" && (
+      {analise === "evolucao" && (
         <div className="grid2c" style={{ marginBottom: 20 }}>
           <CalendarioMesCard custos={custos} mes={mesAtual} mesLabel={mesLabel} hidden={hidden} onAbrir={fase(4) ? () => onNavigate && onNavigate("calendario", null, { mes: mesAtual }) : null} />
           <FixosVariaveisCard custos={custos} fixos={fixos} mes={mesAtual} mesLabel={mesLabel} hidden={hidden} />
@@ -5629,7 +5630,7 @@ function CustosTab({ custos, onAdd, onRemove, onUpdate, jumpTarget, onConsumeJum
       <TabHero titulo="Custos" mesLabel={monthLabel(mesFiltro)} onLabelClick={() => setShowSeletorMesC(true)}
         destaque={(totals.pendentes + totals.atrasados > 0)
           ? { rotulo: "Falta pagar", valor: fmtBRL(totals.faltaPagar), cor: totals.atrasados > 0 ? "#FF8A76" : "#FFC53D", sub: `Pago ${fmtBRL(totals.totalPago)} de ${fmtBRL(totals.totalPrevisto)}${totals.difPagos < -0.005 ? ` · ${fmtBRL(-totals.difPagos)} abaixo do previsto` : totals.difPagos > 0.005 ? ` · ${fmtBRL(totals.difPagos)} acima do previsto` : ""}${totals.semValor > 0 ? ` · + ${totals.semValor} sem valor` : ""}` }
-          : { rotulo: "Pago no mês", valor: fmtBRL(totals.totalPago), cor: "#4FE8BE", sub: `de ${fmtBRL(totals.totalPrevisto)} previsto${filtrados.length > 0 && totals.diferenca < -0.005 ? ` · economia de ${fmtBRL(-totals.diferenca)}` : totals.diferenca > 0.005 ? ` · ${fmtBRL(totals.diferenca)} acima do previsto` : ""}` }}
+          : { rotulo: "Pago no mês", valor: fmtBRL(totals.totalPago), cor: "#4FE8BE", sub: `de ${fmtBRL(totals.totalPrevisto)} previsto${filtrados.length > 0 && totals.diferenca < -0.005 ? ` · ${fmtBRL(-totals.diferenca)} abaixo do previsto` : totals.diferenca > 0.005 ? ` · ${fmtBRL(totals.diferenca)} acima do previsto` : ""}` }}
         chips={[
           ...(totals.pagos > 0 ? [{ t: `${totals.pagos} ${totals.pagos === 1 ? "pago" : "pagos"}`, cor: "#4FE8BE" }] : []),
           ...(totals.pendentes > 0 ? [{ t: `${totals.pendentes} ${totals.pendentes === 1 ? "pendente" : "pendentes"}`, cor: "#FFC53D" }] : []),
@@ -6559,7 +6560,7 @@ function DemandasTab({ demandas, onAdd, onRemove, onUpdate, onStatusChange, jump
         destaque={{ rotulo: "Em aberto", valor: `${resumo.pendente + resumo.andamento} ${(resumo.pendente + resumo.andamento) === 1 ? "tarefa" : "tarefas"}`, cor: (resumo.pendente + resumo.andamento) > 0 ? "#F3F5FA" : "#4FE8BE", sub: `${resumo.pendente} pendentes · ${resumo.andamento} em andamento · ${resumo.concluida} concluídas` }}
         chips={[
           ...(recentesDem > 0 ? [{ t: `${recentesDem} ${recentesDem === 1 ? "atrasada" : "atrasadas"} · adiar ›`, cor: "#FF8A76", onClick: () => abrirAdiar(false) }] : []),
-          ...(paradasDem > 0 ? [{ t: `${paradasDem} ${paradasDem === 1 ? "parada" : "paradas"} · adiar ›`, title: `Paradas há 30+ dias${paradasEmAnd > 0 ? ` (${paradasEmAnd} em andamento)` : ""}`, cor: "#B8C2E8", onClick: () => abrirAdiar(true) }] : []),
+          ...(paradasDem > 0 ? [{ t: `${paradasDem} ${paradasDem === 1 ? "atrasada" : "atrasadas"} 30+ dias · adiar ›`, title: `Atrasadas há 30+ dias${paradasEmAnd > 0 ? ` (${paradasEmAnd} em andamento)` : ""}`, cor: "#B8C2E8", onClick: () => abrirAdiar(true) }] : []),
           ...(porPrioridade.length > 1 ? porPrioridade.map(([p, n]) => ({ t: `${p} ${n}`, cor: p === "Alta" ? "#FF8A76" : p === "Média" ? "#FFC53D" : "#4FE8BE" })) : [])
         ]}
         pct={totalDemandas > 0 ? pctConcluido : null}
@@ -6665,7 +6666,7 @@ function DemandasTab({ demandas, onAdd, onRemove, onUpdate, onStatusChange, jump
                   {paradasCol.length > 0 && (
                     <button type="button" className="tap" onClick={() => setParadasAberto(a => !a)} aria-expanded={paradasAberto}
                       style={{ display: "flex", alignItems: "center", gap: 8, border: `1px dashed ${C.border}`, background: "transparent", color: C.muted, borderRadius: 14, padding: "11px 14px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
-                      <span style={{ flex: 1 }}>{paradasAberto ? "Recolher" : "Paradas há"} {paradasAberto ? "paradas" : `${PARADA_DIAS}+ dias`} ({paradasCol.length})</span>
+                      <span style={{ flex: 1 }}>{paradasAberto ? "Recolher" : "Atrasadas há"} {paradasAberto ? "atrasadas" : `${PARADA_DIAS}+ dias`} ({paradasCol.length})</span>
                       <ChevronDown size={16} style={{ transform: paradasAberto ? "rotate(180deg)" : "none", transition: "transform .2s ease" }} />
                     </button>
                   )}
