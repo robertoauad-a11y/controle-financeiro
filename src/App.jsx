@@ -23,7 +23,7 @@ const fixosCol = collection(db, "recorrentes");   // list of monthly fixed costs
 
 // Deploy em etapas (08 a 12/12/2026): cada fase liga os blocos grandes do dia; 6 = tudo ligado (consolidado de 13/12).
 // 1 = base · 2 = gestos e alertas · 3 = análises e fechamento · 4 = compromissos e novas telas · 5 = dados e regras
-const FASE = 1;
+const FASE = 2;
 const fase = (n) => FASE >= n;
 
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -3046,6 +3046,9 @@ function ProximoVencLed({ info, onOpen, entrada = false }) {
 
 function PixMesCard({ pix, mesLabel, hidden, onVerTodos = null }) {
   const { n, total, nPend, totalPend, itens } = pix;
+  // Soma por dia do mês (só dias com PIX), em ordem cronológica.
+  const porDia = Object.entries(itens.reduce((m, c) => { const d = String(c.dataPagamento || "").slice(8, 10); if (d) m[d] = (m[d] || 0) + Number(c.valorPago || 0); return m; }, {}))
+    .sort((x, y) => Number(x[0]) - Number(y[0])).map(([d, v]) => ({ dia: String(Number(d)), v }));
   return (
     <div className="in" style={{ background: C.card, boxShadow: shadowSm, borderRadius: 16, padding: 16, flex: 1 }}>
       <TituloCard Icone={IcoRaio} direita={mesLabel} mb={8}>PIX do mês</TituloCard>
@@ -3072,6 +3075,24 @@ function PixMesCard({ pix, mesLabel, hidden, onVerTodos = null }) {
           {itens.length > 7 && (onVerTodos
             ? <button type="button" className="tap" onClick={onVerTodos} style={{ border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", fontSize: 11.5, fontWeight: 700, color: C.emerald, padding: "8px 0 2px" }}>+{itens.length - 7} mais · ver todos em Custos ›</button>
             : <div style={{ fontSize: 11, color: C.faint, paddingTop: 6 }}>+{itens.length - 7} mais</div>)}
+          {porDia.length >= 2 && (
+            <div style={{ marginTop: 18, paddingTop: 14, borderTop: `1px solid ${C.border}` }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 6 }}>
+                <span style={{ fontSize: 10.5, fontWeight: 700, color: C.faint, textTransform: "uppercase", letterSpacing: 0.5 }}>PIX por dia</span>
+                <span style={{ fontSize: 11.5, color: C.muted }}>média por PIX <span style={{ fontFamily: "'IBM Plex Mono', monospace", color: C.ink, fontWeight: 700 }}>{hidden ? "•••" : fmtBRL(total / (n || 1))}</span></span>
+              </div>
+              <div style={{ width: "100%", height: 96 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={porDia} margin={{ top: 14, right: 4, left: 4, bottom: 0 }}>
+                    <XAxis dataKey="dia" tick={{ fontSize: 10.5, fill: C.faint }} axisLine={{ stroke: C.border }} tickLine={false} />
+                    <Bar dataKey="v" fill={fonteColor("PIX")} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false}>
+                      {!hidden && <LabelList dataKey="v" position="top" formatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(1).replace(".", ",")}k` : Math.round(v))} style={{ fontSize: 10, fill: C.muted }} />}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>
@@ -3184,8 +3205,39 @@ function TabHero({ titulo, mesLabel, onLabelClick, destaque, pct = null, pctLabe
   );
 }
 
-function BarraEmpilhada({ dados, corDe, hidden, nota, totalLabel = "Total", altura = 40, espaco = 8 }) {
+function BarraEmpilhada({ dados, corDe, hidden, nota, totalLabel = "Total", altura = 40, espaco = 8, rosca = false }) {
   const total = dados.reduce((t, d) => t + d.value, 0) || 1;
+  if (rosca) {
+    return (
+      <div>
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
+          <div style={{ width: 190, height: 190, position: "relative" }}>
+            <DonutTotal total={dados.reduce((t, d) => t + d.value, 0)} hidden={hidden} />
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie stroke="none" data={dados} dataKey="value" nameKey="name" innerRadius={58} outerRadius={92} paddingAngle={dados.length > 1 ? 2 : 0}>
+                  {dados.map(d => <Cell key={d.name} fill={corDe(d.name)} />)}
+                </Pie>
+                <Tooltip separator=": " formatter={(v) => fmtBRL(v)} contentStyle={{ borderRadius: 10, border: "none", background: C.card, boxShadow: shadowMd, fontSize: 12, color: C.ink }} itemStyle={{ color: C.ink }} labelStyle={{ color: C.muted }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+        {totalLabel !== "Total" && <div style={{ textAlign: "center", fontSize: 10.5, fontWeight: 700, color: C.faint, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 14 }}>{totalLabel}</div>}
+        <div style={{ display: "flex", flexDirection: "column", gap: espaco }}>
+          {dados.map(d => (
+            <div key={d.name} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
+              <span style={{ width: 9, height: 9, borderRadius: 3, background: corDe(d.name), flexShrink: 0 }} />
+              <span style={{ color: C.ink, flex: 1, minWidth: 0, lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis" }}>{tituloBonito(d.name)}</span>
+              <span style={{ fontSize: 10.5, color: C.faint, minWidth: 28, textAlign: "right" }}>{pctDe(d.value, dados)}</span>
+              <span style={{ fontFamily: "'IBM Plex Mono', monospace", color: C.muted, fontSize: 12 }}>{hidden ? "•••" : fmtBRL(d.value)}</span>
+            </div>
+          ))}
+        </div>
+        {nota && <div style={{ fontSize: 10.5, color: C.faint, marginTop: 12 }}>{nota}</div>}
+      </div>
+    );
+  }
   return (
     <div>
       <div style={{ display: "flex", height: altura, borderRadius: 12, overflow: "hidden", gap: 2, marginBottom: 16 }}>
@@ -3931,7 +3983,7 @@ function CalendarioMesCard({ custos, mes, mesLabel, hidden, onAbrir = null }) {
           const pend = pendDia[d];
           const atrasado = pend && iso(d) < hoje;
           const borda = pend ? (atrasado ? "1.5px solid #FF8A76" : "1.5px dashed #FFC53D") : "1.5px solid transparent";
-          const fundo = pago > 0 ? `rgba(154,165,209,${(0.16 + 0.5 * (pago / (maxPago || 1))).toFixed(2)})` : C.border;
+          const fundo = pago > 0 ? `rgba(154,165,209,${(0.16 + 0.5 * Math.sqrt(pago / (maxPago || 1))).toFixed(2)})` : C.border;
           const dica = hidden ? `Dia ${d}` : `Dia ${d}${pago > 0 ? ` · pago ${fmtBRL(pago)}` : ""}${pend ? ` · ${pend.length} a pagar` : ""}`;
           return (
             <div key={d} title={dica} style={{ position: "relative", height: 38, borderRadius: 10, background: fundo, border: borda, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: pago > 0 ? C.ink : C.muted }}>
@@ -3971,12 +4023,13 @@ function FixosVariaveisCard({ custos, fixos, mes, mesLabel, hidden }) {
   const corDe = (n) => n === "Fixos" ? "#9AA5D1" : "#22D3EE";
   return (
     <div className="in" style={{ background: C.card, boxShadow: shadowSm, borderRadius: 16, padding: 20, display: "flex", flexDirection: "column" }}>
-      <TituloCard Icone={IcoBarras} direita={mesLabel} sub="· compromissos x gasto livre" mb={20}>Fixos x variáveis</TituloCard>
+      <TituloCard Icone={IcoBarras} direita={mesLabel} mb={4}>Fixos x variáveis</TituloCard>
+      <div style={{ fontSize: 11.5, color: C.faint, marginBottom: 12 }}>Compromissos x gasto livre</div>
       {dados.length === 0 ? (
         <div style={{ color: C.muted, fontSize: 13, padding: "16px 0", textAlign: "center" }}>Sem custos lançados neste mês.</div>
       ) : (
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-          <BarraEmpilhada altura={72} espaco={12} dados={dados} corDe={corDe} hidden={hidden} totalLabel="Lançado (pago + a pagar)" nota={ativos.length > 0 ? "Fixos = os da sua lista de Fixos (por vínculo ou nome)." : "Cadastre seus Fixos para separar os compromissos do gasto livre."} />
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-start", paddingTop: 10 }}>
+          <BarraEmpilhada altura={88} espaco={18} dados={dados} corDe={corDe} hidden={hidden} totalLabel="Lançado (pago + a pagar)" nota={ativos.length > 0 ? "Fixos = os da sua lista de Fixos (por vínculo ou nome)." : "Cadastre seus Fixos para separar os compromissos do gasto livre."} />
         </div>
       )}
     </div>
@@ -4400,8 +4453,24 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
   }, [receitas, mesAtual]);
 
   const catColor = useMemo(() => {
-    const titulos = [...new Set(receitas.filter(r => r.mes === mesAtual).map(r => (r.descricao || "Outras").toUpperCase()))].sort();
-    return (name) => PALETTE_IN[Math.max(0, titulos.indexOf(name)) % PALETTE_IN.length];
+    // Cor do título = cor da conta de destino (a mesma da aba Receitas); com mais de uma conta, vale a de maior valor.
+    const porConta = {};
+    receitas.filter(r => r.mes === mesAtual).forEach(r => {
+      const t = (r.descricao || "Outras").toUpperCase();
+      const v = Number(r.valorRecebido ?? r.valorPrevisto ?? 0);
+      porConta[t] = porConta[t] || {};
+      porConta[t][r.contaDestino] = (porConta[t][r.contaDestino] || 0) + v;
+    });
+    // Dois títulos na mesma conta não podem ficar com a mesma cor (a legenda ficaria ambígua): o de menor valor ganha outra cor livre da paleta.
+    const total = (t) => Object.values(porConta[t] || {}).reduce((x, v) => x + v, 0);
+    const mapa = {}; const usadas = new Set();
+    Object.keys(porConta).sort((x, y) => total(y) - total(x)).forEach(t => {
+      const contas = Object.entries(porConta[t]).sort((x, y) => y[1] - x[1]);
+      let cor = fonteColorIn(contas.length ? contas[0][0] : undefined);
+      if (usadas.has(cor)) cor = PALETTE_IN.find(c => !usadas.has(c)) || cor;
+      usadas.add(cor); mapa[t] = cor;
+    });
+    return (name) => mapa[name] || fonteColorIn(undefined);
   }, [receitas, mesAtual]);
 
   const tendencia = useMemo(() => {
@@ -4587,7 +4656,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
       return [
         { rotulo: "Saldo acumulado", valor: fmtBRL(acumAtual), sub: `desde ${MESES[inicioIdx].toLowerCase()}`, cor: acumAtual < 0 ? C.coral : C.emerald, mask: true },
         { rotulo: "Média paga por mês", valor: ritmo.disponivel ? fmtBRL(ritmo.mediaMensal) : "—", sub: ritmo.disponivel ? (() => { const n = ritmo.meses.map(mk => MESES[Number(mk.slice(5, 7)) - 1].slice(0, 3)); return `${n.length > 1 ? `${n[0]}–${n[n.length - 1]}` : n[0]} · meses fechados`; })() : "sem histórico", mask: true },
-        ...(melhor !== null ? [{ rotulo: "Melhor mês", valor: MESES[melhor], sub: `saldo realizado ${fmtBRL(saldosPorMes[melhor])} · meses fechados`, mask: true }] : [])
+        ...(melhor !== null ? [{ rotulo: "Melhor mês", valor: MESES[melhor], sub: `saldo ${fmtBRL(saldosPorMes[melhor])} · mês fechado`, mask: true }] : [])
       ];
     }
     if (analise === "custos") {
@@ -4601,7 +4670,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
     const abaixo = Math.max(0, projecao.previstoRec - projecao.recebido - projecao.aReceber);
     return [
       { rotulo: "Previsto no mês", valor: fmtBRL(projecao.previstoRec), sub: `${fmtBRL(kpis.totalRecebido)} já recebidos`, mask: true },
-      { rotulo: "Falta entrar", valor: fmtBRL(projecao.aReceber), sub: `${projecao.aReceber > 0 ? "ainda previsto" : abaixo > 0.005 ? `recebido ${fmtBRL(abaixo)} abaixo do previsto` : "tudo recebido"}${receitasEstTotal > 0 ? `\n+ ${fmtBRL(receitasEstTotal)} esperadas a lançar` : ""}`, mask: true },
+      { rotulo: "Falta entrar", valor: fmtBRL(projecao.aReceber), sub: `${projecao.aReceber > 0 ? "ainda previsto" : abaixo > 0.005 ? `nada pendente · ${fmtBRL(abaixo)} abaixo do previsto` : "tudo recebido"}${receitasEstTotal > 0 ? `\n${fmtBRL(receitasEstTotal)} recorrentes a lançar` : ""}`, mask: true },
       ...(porCategoria[0] ? [{ rotulo: "Maior receita", valor: porCategoria[0].name, sub: `${fmtBRL(porCategoria[0].value)} · ${pctDe(porCategoria[0].value, porCategoria)}`, mask: true }] : [])
     ];
   })();
@@ -4794,8 +4863,8 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
                 {analise === "custos" && porFonte.length > 0 && (
         <div className="in cardAn" style={{ background: C.card, boxShadow: sombraAn(), borderRadius: 16, padding: 20, marginBottom: 20, animationDelay: "40ms", display: "flex", flexDirection: "column" }}>
           <TituloCard Icone={IcoDonut} direita={mesLabel}>Custos por fonte</TituloCard>
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-start", paddingTop: 10 }}>
-            <BarraEmpilhada altura={88} espaco={18} dados={porFonte} corDe={fonteColor} hidden={hidden} nota={meiosMes.join(" · ")} totalLabel="Lançado (pago + a pagar)" />
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+            <BarraEmpilhada rosca espaco={14} dados={porFonte} corDe={fonteColor} hidden={hidden} nota={meiosMes.join(" · ")} totalLabel="Lançado (pago + a pagar)" />
           </div>
         </div>
         )}
@@ -4803,8 +4872,8 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
                 {analise === "receitas" && porCategoria.length > 0 && (
         <div className="in cardAn" style={{ background: C.card, boxShadow: sombraAn(), borderRadius: 16, padding: 20, marginBottom: 20, animationDelay: "120ms", display: "flex", flexDirection: "column" }}>
           <TituloCard Icone={IcoDonut} direita={mesLabel}>Receitas por título</TituloCard>
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-start", paddingTop: 10 }}>
-            <BarraEmpilhada altura={88} espaco={18} dados={porCategoria} corDe={catColor} hidden={hidden} />
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+            <BarraEmpilhada rosca espaco={14} dados={porCategoria} corDe={catColor} hidden={hidden} />
           </div>
         </div>
         )}
@@ -6269,7 +6338,7 @@ function ResumoTab({ custos, receitas, inicioContagem, onChangeInicio }) {
         destaque={{ rotulo: inicioIdx > 0 ? `Saldo desde ${MESES_ABR[inicioIdx]}` : "Saldo do ano", valor: fmtBRL(anual.recebido - anual.pago), cor: anual.recebido - anual.pago < 0 ? "#FF8A76" : "#4FE8BE", sub: null }}
         chips={[{ t: `Recebido ${fmtBRL(anual.recebido)}`, cor: "#4FE8BE" }, { t: `Pago ${fmtBRL(anual.pago)}` }, { t: `Previsto ${fmtBRL(anual.previsto)}` }]}
         pct={fase(3) ? pctQuitado : (anual.previsto > 0 ? (anual.pago / anual.previsto) * 100 : null)}
-        pctLabel={fase(3) ? rotuloQuitado : (anual.previsto > 0 ? `${Math.round((anual.pago / anual.previsto) * 100)}% do previsto pago` : null)}
+        pctLabel={fase(2) ? rotuloQuitado : (anual.previsto > 0 ? `${Math.round((anual.pago / anual.previsto) * 100)}% do previsto pago` : null)}
         faixa={(
           <div style={{ display: "flex", gap: 4 }} aria-label="Saldo de cada mês: verde positivo, coral negativo, barra cinza com dados fora da contagem, ponto pequeno sem dados">
             {rows.map((r, i) => {
