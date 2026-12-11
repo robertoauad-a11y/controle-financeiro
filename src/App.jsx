@@ -23,7 +23,7 @@ const fixosCol = collection(db, "recorrentes");   // list of monthly fixed costs
 
 // Deploy em etapas (08 a 12/12/2026): cada fase liga os blocos grandes do dia; 6 = tudo ligado (consolidado de 13/12).
 // 1 = base · 2 = gestos e alertas · 3 = análises e fechamento · 4 = compromissos e novas telas · 5 = dados e regras
-const FASE = 2;
+const FASE = 3;
 const fase = (n) => FASE >= n;
 
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -2172,7 +2172,7 @@ function useCentralAvisos(custos, demandas, fixos, dias = 14, diaHoje = null) {
         sub: d < 0 ? `a lançar · venceu há ${-d} ${-d === 1 ? "dia" : "dias"}` : d === 0 ? "a lançar · vence hoje" : d === 1 ? "a lançar · vence amanhã" : `a lançar · vence em ${d} dias`
       });
     });
-    lista.sort((a, b) => String(a.data).localeCompare(String(b.data)) || String(a.label).localeCompare(String(b.label)));
+    lista.sort((a, b) => String(a.data).localeCompare(String(b.data)) || (Number(b.valor || 0) - Number(a.valor || 0)) || String(a.label).localeCompare(String(b.label)));
     const ehParada = (i) => i.tipo === "Tarefa" && (diasAteVenc(i.data) ?? 0) <= -PARADA_DIAS;
     const itens = lista.filter(i => !ehParada(i));
     const parados = lista.filter(ehParada);
@@ -3315,7 +3315,7 @@ function SwipeRow({ onAcionar = null, rotulo = "", onClick = null, borderBottom 
   return (
     <div style={{ position: "relative", overflow: "hidden", borderBottom, touchAction: "pan-y" }}>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", paddingLeft: 14, background: C.emeraldSoft, color: C.emerald, fontSize: 12, fontWeight: 800, letterSpacing: 0.5, textTransform: "uppercase", opacity: Math.min(1, dx / 50), pointerEvents: "none" }}>
-        {dx >= LIMITE ? `Solte para ${rotulo}` : rotulo} ›
+        {dx >= LIMITE ? "Solte ✓" : `${rotulo} ›`}
       </div>
       <div className="tap" onClick={clicar} onTouchStart={iniciar} onTouchMove={mover} onTouchEnd={soltar} onTouchCancel={cancelar}
         style={{ position: "relative", background: C.card, transform: dx > 0 ? `translateX(${dx}px)` : "none", transition: dx === 0 ? "transform .2s ease" : "none", display: "flex", alignItems: "center", gap: 12, padding: "9px 0", cursor: "pointer" }}>
@@ -4028,8 +4028,8 @@ function FixosVariaveisCard({ custos, fixos, mes, mesLabel, hidden }) {
       {dados.length === 0 ? (
         <div style={{ color: C.muted, fontSize: 13, padding: "16px 0", textAlign: "center" }}>Sem custos lançados neste mês.</div>
       ) : (
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-start", paddingTop: 10 }}>
-          <BarraEmpilhada altura={88} espaco={18} dados={dados} corDe={corDe} hidden={hidden} totalLabel="Lançado (pago + a pagar)" nota={ativos.length > 0 ? "Fixos = os da sua lista de Fixos (por vínculo ou nome)." : "Cadastre seus Fixos para separar os compromissos do gasto livre."} />
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+          <BarraEmpilhada rosca espaco={14} dados={dados} corDe={corDe} hidden={hidden} totalLabel="Lançado (pago + a pagar)" nota={ativos.length > 0 ? "Fixos = os da sua lista de Fixos (por vínculo ou nome)." : "Cadastre seus Fixos para separar os compromissos do gasto livre."} />
         </div>
       )}
     </div>
@@ -4452,6 +4452,13 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
     return Object.entries(map).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
   }, [receitas, mesAtual]);
 
+  // Rosca: com mais de 7 títulos, os menores viram "Demais" (a paleta só tem 8 cores).
+  const porCategoriaRosca = useMemo(() => {
+    if (porCategoria.length <= 7) return porCategoria;
+    const resto = porCategoria.slice(6).reduce((t, d) => t + d.value, 0);
+    return [...porCategoria.slice(0, 6), { name: "Demais", value: resto }];
+  }, [porCategoria]);
+
   const catColor = useMemo(() => {
     // Cor do título = cor da conta de destino (a mesma da aba Receitas); com mais de uma conta, vale a de maior valor.
     const porConta = {};
@@ -4461,13 +4468,17 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
       porConta[t] = porConta[t] || {};
       porConta[t][r.contaDestino] = (porConta[t][r.contaDestino] || 0) + v;
     });
-    // Dois títulos na mesma conta não podem ficar com a mesma cor (a legenda ficaria ambígua): o de menor valor ganha outra cor livre da paleta.
+    // Dois títulos na mesma conta não podem ficar com a mesma cor (a legenda ficaria ambígua): o de menor valor ganha uma cor livre
+    // da paleta que não seja de nenhuma conta em uso (assim as outras seguem iguais às da aba Receitas).
     const total = (t) => Object.values(porConta[t] || {}).reduce((x, v) => x + v, 0);
+    const ordem = Object.keys(porConta).sort((x, y) => total(y) - total(x));
+    const pref = {};
+    ordem.forEach(t => { const contas = Object.entries(porConta[t]).sort((x, y) => y[1] - x[1]); pref[t] = fonteColorIn(contas.length ? contas[0][0] : undefined); });
+    const reservadas = new Set(Object.values(pref));
     const mapa = {}; const usadas = new Set();
-    Object.keys(porConta).sort((x, y) => total(y) - total(x)).forEach(t => {
-      const contas = Object.entries(porConta[t]).sort((x, y) => y[1] - x[1]);
-      let cor = fonteColorIn(contas.length ? contas[0][0] : undefined);
-      if (usadas.has(cor)) cor = PALETTE_IN.find(c => !usadas.has(c)) || cor;
+    ordem.forEach(t => {
+      let cor = pref[t];
+      if (usadas.has(cor)) cor = PALETTE_IN.find(c => !usadas.has(c) && !reservadas.has(c)) || PALETTE_IN.find(c => !usadas.has(c)) || cor;
       usadas.add(cor); mapa[t] = cor;
     });
     return (name) => mapa[name] || fonteColorIn(undefined);
@@ -4873,7 +4884,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
         <div className="in cardAn" style={{ background: C.card, boxShadow: sombraAn(), borderRadius: 16, padding: 20, marginBottom: 20, animationDelay: "120ms", display: "flex", flexDirection: "column" }}>
           <TituloCard Icone={IcoDonut} direita={mesLabel}>Receitas por título</TituloCard>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-            <BarraEmpilhada rosca espaco={14} dados={porCategoria} corDe={catColor} hidden={hidden} />
+            <BarraEmpilhada rosca espaco={14} dados={porCategoriaRosca} corDe={(n) => n === "Demais" ? "#6B7394" : catColor(n)} hidden={hidden} />
           </div>
         </div>
         )}
@@ -5043,27 +5054,31 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
         {analise === "receitas" && (
         <div className="in cardAn" style={{ background: C.card, boxShadow: sombraAn(), borderRadius: 16, padding: 20, marginBottom: 20, animationDelay: "320ms", display: "flex", flexDirection: "column" }}>
           <TituloCard Icone={IcoAlvo} direita={mesLabel} mb={8}>Previsto x recebido</TituloCard>
-          <div style={{ fontSize: 11.5, color: C.faint, lineHeight: 1.5, marginBottom: 22 }}>O que já entrou, sobre o que estava previsto</div>
+          <div style={{ fontSize: 11.5, color: C.faint, lineHeight: 1.5, marginBottom: 16 }}>O que já entrou, sobre o que estava previsto (− = abaixo do previsto)</div>
           {receitasComparativo.length === 0 ? (
             <div style={{ color: C.muted, fontSize: 13, padding: "16px 0", textAlign: "center" }}>Sem receitas lançadas neste mês.</div>
           ) : (
-            <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 30 }}>
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-start", gap: 16 }}>
               {receitasComparativo.map(r => {
                 const pct = r.Previsto > 0 ? Math.min(100, (r.Recebido / r.Previsto) * 100) : (r.Recebido > 0 ? 100 : 0);
                 const falta = r.Previsto - r.Recebido;
                 return (
                   <div key={r.nome}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 12 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 7 }}>
                       <span style={{ fontSize: 13, fontWeight: 600, color: C.ink, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{tituloBonito(r.nome)}</span>
                       <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: C.muted, flexShrink: 0 }}>
                         <strong style={{ color: r.Recebido > 0 ? C.emerald : C.faint }}>{hidden ? "•••" : fmtBRL(r.Recebido)}</strong>
                         <span style={{ color: C.faint }}> de {hidden ? "•••" : fmtBRL(r.Previsto)}</span>
                       </span>
                     </div>
-                    <div style={{ height: 22, borderRadius: 11, background: C.border, overflow: "hidden" }}>
-                      <div style={{ width: `${pct}%`, height: "100%", borderRadius: 11, background: "linear-gradient(90deg, #00E0A8, #22D3EE)" }} />
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <div style={{ flex: 1, height: 10, borderRadius: 5, background: C.border, overflow: "hidden" }}>
+                        <div style={{ width: `${pct}%`, height: "100%", borderRadius: 5, background: "linear-gradient(90deg, #00E0A8, #22D3EE)" }} />
+                      </div>
+                      <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: falta > 0.005 ? C.faint : C.emerald, minWidth: 92, textAlign: "right", flexShrink: 0 }}>
+                        {falta > 0.005 ? (hidden ? "•••" : `${r.Pendente ? "falta " : "−"}${fmtBRL(falta)}`) : "✓"}
+                      </span>
                     </div>
-                    <div style={{ fontSize: 11.5, color: C.faint, marginTop: 10, minHeight: 14 }}>{falta > 0.005 ? <>{r.Pendente ? "falta " : ""}{hidden ? "•••" : fmtBRL(falta)}{r.Pendente ? "" : " abaixo do previsto"}</> : "\u00A0"}</div>
                   </div>
                 );
               })}
@@ -5874,8 +5889,8 @@ function CustosTab({ custos, onAdd, onRemove, onUpdate, jumpTarget, onConsumeJum
             <Field label="Descrição / Categoria" span={2}><TextInput required value={form.descricao} onChange={e=>setForm({...form,descricao:e.target.value})} /></Field>
             <Field label="Vencimento"><TextInput type="date" required value={form.vencimento} onChange={e=>setForm({...form,vencimento:e.target.value})} /></Field>
             <Field label="Data Pagamento"><TextInput type="date" value={form.dataPagamento} onChange={e=>setForm({...form,dataPagamento:e.target.value})} /></Field>
-            <Field label="Valor Previsto (R$)"><TextInput type="text" inputMode="decimal" placeholder="0,00" value={form.valorPrevisto} onChange={e=>setForm({...form,valorPrevisto:e.target.value})} /></Field>
-            <Field label="Valor Pago (R$)"><TextInput type="text" inputMode="decimal" placeholder="0,00" value={form.valorPago} onChange={e=>setForm({...form,valorPago:e.target.value})} /></Field>
+            <Field label="Valor Previsto (R$)"><TextInput type="text" inputMode="decimal" placeholder="0,00" value={form.valorPrevisto} onChange={e=>setForm({...form,valorPrevisto:e.target.value})} onBlur={() => setForm(f => ({ ...f, valorPrevisto: f.valorPrevisto === "" ? "" : fmtValorInput(parseValorBR(f.valorPrevisto)) }))} /></Field>
+            <Field label="Valor Pago (R$)"><TextInput type="text" inputMode="decimal" placeholder="0,00" value={form.valorPago} onChange={e=>setForm({...form,valorPago:e.target.value})} onBlur={() => setForm(f => ({ ...f, valorPago: f.valorPago === "" ? "" : fmtValorInput(parseValorBR(f.valorPago)) }))} /></Field>
             <Field label="Fonte de Pagamento"><SelectInput options={opcoesFonte(form.fonte)} placeholder="Escolha a fonte" value={form.fonte} onChange={e=>setForm({...form,fonte:e.target.value})} /></Field>
             <Field label="Status"><SelectInput options={STATUS_CUSTO} value={form.status} onChange={e => {
               // Marking a custo as Pago fills, right here in the form (still editable before saving),
@@ -5890,7 +5905,7 @@ function CustosTab({ custos, onAdd, onRemove, onUpdate, jumpTarget, onConsumeJum
                 return n;
               });
             }} /></Field>
-            <Field label="Observações" span={2}><TextArea rows={10} style={{ height: 260 }} value={form.obs} onChange={e=>setForm({...form,obs:e.target.value})} /></Field>
+            <Field label="Observações" span={2}><TextArea rows={4} style={{ height: 120 }} value={form.obs} onChange={e=>setForm({...form,obs:e.target.value})} /></Field>
           </form>
         </Modal>
       )}
@@ -6215,7 +6230,7 @@ function ReceitasTab({ receitas, onAdd, onRemove, onUpdate, inicioContagem, jump
                 return n;
               });
             }} /></Field>
-            <Field label="Observações" span={2}><TextArea rows={10} style={{ height: 260 }} value={form.obs} onChange={e=>setForm({...form,obs:e.target.value})} /></Field>
+            <Field label="Observações" span={2}><TextArea rows={4} style={{ height: 120 }} value={form.obs} onChange={e=>setForm({...form,obs:e.target.value})} /></Field>
           </form>
         </Modal>
       )}
