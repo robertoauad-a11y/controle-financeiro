@@ -1,9 +1,16 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
-  Plus, Trash2, X, Wallet, TrendingUp, TrendingDown, ClipboardList,
-  Calendar, Check, AlertCircle, Clock, Filter, ChevronDown, PiggyBank,
-  Home as HomeIcon, ArrowRight, Download, Pencil, Eye, EyeOff, Sun, Moon, Bell
+  Plus as LuPlus, Trash2 as LuTrash2, X as LuX, Wallet as LuWallet, TrendingUp as LuTrendingUp, TrendingDown as LuTrendingDown, ClipboardList as LuClipboardList,
+  Calendar as LuCalendar, Check as LuCheck, AlertCircle as LuAlertCircle, Clock as LuClock, Filter as LuFilter, ChevronDown as LuChevronDown, PiggyBank as LuPiggyBank,
+  Home as LuHome, ArrowRight as LuArrowRight, Download as LuDownload, Pencil as LuPencil, Eye as LuEye, EyeOff as LuEyeOff, Sun as LuSun, Moon as LuMoon, Bell as LuBell
 } from "lucide-react";
+// Ícones: um traço só (1.75) em todo o app, os da biblioteca e os próprios. Para mudar a espessura do app inteiro, basta este número.
+const ICO_TRACO = 1.75;
+const luIcone = (I) => ({ strokeWidth = ICO_TRACO, ...p }) => <I strokeWidth={strokeWidth} {...p} />;
+const Plus = luIcone(LuPlus), Trash2 = luIcone(LuTrash2), X = luIcone(LuX), Wallet = luIcone(LuWallet), TrendingUp = luIcone(LuTrendingUp), TrendingDown = luIcone(LuTrendingDown);
+const ClipboardList = luIcone(LuClipboardList), Calendar = luIcone(LuCalendar), Check = luIcone(LuCheck), AlertCircle = luIcone(LuAlertCircle), Clock = luIcone(LuClock), Filter = luIcone(LuFilter);
+const ChevronDown = luIcone(LuChevronDown), PiggyBank = luIcone(LuPiggyBank), HomeIcon = luIcone(LuHome), ArrowRight = luIcone(LuArrowRight), Download = luIcone(LuDownload), Pencil = luIcone(LuPencil);
+const Eye = luIcone(LuEye), EyeOff = luIcone(LuEyeOff), Sun = luIcone(LuSun), Moon = luIcone(LuMoon), Bell = luIcone(LuBell);
 import * as XLSX from "xlsx";
 import { auth, db } from "./firebase.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
@@ -787,7 +794,7 @@ function useMesCorrenteAuto(setMes) {
   }, []);
 }
 
-function Modal({ title, onClose, children, footer, headerExtra, alto = false }) {
+function Modal({ title, onClose, children, footer, headerExtra, alto = false, bottomInset = 0 }) {
   // Enquanto há janela aberta, o "+" rápido some (a ponta dele aparecia na borda da janela).
   useEffect(() => {
     document.body.classList.add("modal-aberto");
@@ -797,12 +804,12 @@ function Modal({ title, onClose, children, footer, headerExtra, alto = false }) 
     <div style={{
       position: "fixed", inset: 0, background: "#151A2E99", zIndex: 50,
       display: "flex", alignItems: "flex-end", justifyContent: "center",
-      padding: alto ? "0 0 10px" : "0 0 min(5vh, 36px)"
+      padding: bottomInset > 0 ? `0 0 ${bottomInset + 8}px` : (alto ? "0 0 10px" : "0 0 min(5vh, 36px)")
     }} onClick={onClose}>
       <div
         onClick={e => e.stopPropagation()}
         style={{
-          background: C.card, width: "100%", maxWidth: "min(96vw, 1040px)", maxHeight: alto ? "calc(100vh - 20px)" : "90vh", minHeight: alto ? "88vh" : undefined,
+          background: C.card, width: "100%", maxWidth: "min(96vw, 1040px)", maxHeight: bottomInset > 0 ? `calc(100vh - ${bottomInset}px - 24px)` : (alto ? "calc(100vh - 20px)" : "90vh"), minHeight: alto ? "88vh" : undefined,
           borderRadius: 24, overflow: "hidden", display: "flex", flexDirection: "column",
           boxShadow: "0 -8px 30px #0004", animation: "slideUp .25s ease-out"
         }}
@@ -810,7 +817,7 @@ function Modal({ title, onClose, children, footer, headerExtra, alto = false }) 
         <div style={{ padding: "28px 28px 0", flexShrink: 0 }}>
           <div style={{ width: 36, height: 4, borderRadius: 4, background: C.border, margin: "0 auto 16px" }} />
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-            <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontSize: 21, color: C.ink }}>{title}</h3>
+            <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: 28, letterSpacing: -0.6, lineHeight: 1.1, color: C.ink }}>{title}</h3>
             {headerExtra}
             <button onClick={onClose} style={{
               border: "none", background: C.border, borderRadius: "50%", width: 32, height: 32,
@@ -1043,7 +1050,7 @@ function QuickAddFab({ onAddCusto, onAddReceita, onAddDemanda, demandas = [], on
         opacity: escondido ? 0 : 0.82, pointerEvents: escondido ? "none" : "auto",
         transition: "transform .25s ease, opacity .2s ease"
       }}>
-        <Plus size={21} strokeWidth={2.6} />
+        <Plus size={24} strokeWidth={2} />
       </button>}
 
       {open && step === "input" && (
@@ -1085,7 +1092,7 @@ function QuickAddFab({ onAddCusto, onAddReceita, onAddDemanda, demandas = [], on
                   <div style={{ gridColumn: "span 2", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: 11.5, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: 0.3 }}>Lançamento {i + 1}</span>
                     <button type="button" onClick={() => removeDraft(i)} style={{ border: "none", background: "transparent", color: C.coral, cursor: "pointer", display: "flex", alignItems: "center", padding: 2 }} aria-label="Remover este lançamento">
-                      <Trash2 size={15} />
+                      <Trash2 size={16} />
                     </button>
                   </div>
                 )}
@@ -1160,7 +1167,7 @@ function BottomNav({ tab, setTab }) {
               boxShadow: active ? `0 4px 12px ${C.emeraldGlow}` : "none",
               transition: "all .25s cubic-bezier(.34,1.56,.64,1)"
             }}>
-              <Icon size={19} color={active ? "#fff" : C.faint} strokeWidth={active ? 2.5 : 2} />
+              <Icon size={24} color={active ? "#fff" : C.faint} strokeWidth={active ? 2 : ICO_TRACO} />
             </div>
             <span style={{ fontSize: 10.5, fontWeight: active ? 800 : 600, color: active ? C.emerald : C.faint, transition: "color .2s" }}>
               {item.label}
@@ -1614,7 +1621,7 @@ export default function App() {
             </button>}
             <button className="tap" onClick={() => window.dispatchEvent(new Event("pt-lancamento-rapido"))} aria-label="Lançamento rápido"
               style={{ height: 38, borderRadius: 12, border: `1px solid ${claro ? C.emerald : "rgba(0,224,168,0.45)"}`, background: claro ? C.emeraldSoft : "rgba(0,224,168,0.12)", color: claro ? C.emerald : "#4FE8BE", cursor: "pointer", display: "flex", alignItems: "center", gap: 6, padding: "0 13px", fontSize: 12.5, fontWeight: 700, fontFamily: "inherit" }}>
-              <Plus size={16} strokeWidth={2.6} /> <span className="rapido-txt">Rápido</span>
+              <Plus size={16} strokeWidth={2} /> <span className="rapido-txt">Rápido</span>
             </button>
             <button className="tap" onClick={() => setMenuOpen(o => !o)} aria-label="Menu"
               style={{ width: 38, height: 38, borderRadius: 12, border: `1px solid ${corBorda}`, background: corFundo, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -1633,21 +1640,21 @@ export default function App() {
                 }}>
                   <input ref={fileInputRef} type="file" accept=".xlsx,.xls" onChange={handleFileChange} style={{ display: "none" }} />
                   <button onClick={() => { setMenuOpen(false); handleImportClick(); }} style={menuItemStyle}>
-                    <Download size={15} style={{ transform: "rotate(180deg)" }} /> Importar Excel
+                    <Download size={16} style={{ transform: "rotate(180deg)" }} /> Importar Excel
                   </button>
                   <button onClick={() => { setMenuOpen(false); exportToExcel(data, undefined, { fixos, recRec, compromissos }); }} style={menuItemStyle}>
-                    <Download size={15} /> Exportar Excel
+                    <Download size={16} /> Exportar Excel
                   </button>
                   <div style={{ height: 1, background: C.border, margin: "4px 6px" }} />
                   {[["escuro", "Tema escuro", Moon], ["claro", "Tema claro", Sun], ["auto", "Tema automático", Sun]].map(([v, rot, Ic]) => (
                     <button key={v} onClick={() => { setMenuOpen(false); escolherTema(v); }} style={menuItemStyle}>
-                      <Ic size={15} /> {rot}
-                      {temaPref === v && <Check size={15} color={C.emerald} style={{ marginLeft: "auto" }} />}
+                      <Ic size={16} /> {rot}
+                      {temaPref === v && <Check size={16} color={C.emerald} style={{ marginLeft: "auto" }} />}
                     </button>
                   ))}
                   <div style={{ height: 1, background: C.border, margin: "4px 6px" }} />
                   <button onClick={() => { setMenuOpen(false); handleLogout(); }} style={{ ...menuItemStyle, color: C.coral }}>
-                    <X size={15} /> Sair
+                    <X size={16} /> Sair
                   </button>
                 </div>
               </>
@@ -1675,6 +1682,7 @@ export default function App() {
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Fraunces:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap');
         * { box-sizing: border-box; }
+        [style*="Fraunces"] { font-variant-numeric: lining-nums; }
         body { margin: 0; background: ${C.page}; }
         :root { color-scheme: ${temaAtual === "claro" ? "light" : "dark"}; }
         body.modal-aberto .fab-rapido { opacity: 0 !important; pointer-events: none !important; }
@@ -1761,7 +1769,7 @@ export default function App() {
           background: C.coral, color: "#fff", padding: "8px 16px", borderRadius: 10,
           fontSize: 13, display: "flex", alignItems: "center", gap: 6, boxShadow: shadowMd, zIndex: 41
         }}>
-          <AlertCircle size={15} /> Não foi possível salvar. Tente novamente.
+          <AlertCircle size={16} /> Não foi possível salvar. Tente novamente.
         </div>
       )}
     </div>
@@ -2268,7 +2276,7 @@ function AttentionCard({ itens, onNavigate, onConcluirDemanda, title = "Precisa 
     return (
       <div className="in" style={{ background: C.card, boxShadow: shadowSm, borderRadius: 18, padding: "16px 18px", marginBottom: flush ? 0 : 20 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-          {okWhenEmpty ? <Check size={16} color={C.emerald} strokeWidth={2.6} /> : <Clock size={16} color={C.faint} />}
+          {okWhenEmpty ? <Check size={16} color={C.emerald} strokeWidth={2} /> : <Clock size={16} color={C.faint} />}
           <span style={{ fontWeight: 700, fontSize: 13, color: C.ink, textTransform: "uppercase", letterSpacing: 0.4 }}>{title}</span>
         </div>
         <div style={{ fontSize: 12.5, color: okWhenEmpty ? C.emerald : C.muted, fontWeight: okWhenEmpty ? 600 : 400 }}>{emptyText}</div>
@@ -2362,8 +2370,8 @@ function AttentionCard({ itens, onNavigate, onConcluirDemanda, title = "Precisa 
 }
 
 // Ícones próprios (SVG simples), para os títulos de card. Não dependem da biblioteca de ícones.
-function IcoBase({ size = 16, color = "currentColor", style = undefined, children }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={style}>{children}</svg>;
+function IcoBase({ size = 16, color = "currentColor", style = undefined, strokeWidth = ICO_TRACO, children }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={style}>{children}</svg>;
 }
 const IcoDonut = (p) => <IcoBase {...p}><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /><path d="M22 12A10 10 0 0 0 12 2v10z" /></IcoBase>;
 const IcoBarras = (p) => <IcoBase {...p}><path d="M5 20V10M12 20V4M19 20v-7" /></IcoBase>;
@@ -2372,12 +2380,13 @@ const IcoLista = (p) => <IcoBase {...p}><path d="M8 6h13M8 12h13M8 18h13M3 6h.01
 const IcoLupa = (p) => <IcoBase {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></IcoBase>;
 const IcoTroca = (p) => <IcoBase {...p}><path d="M4 8h16l-4-4M20 16H4l4 4" /></IcoBase>;
 const IcoRaio = (p) => <IcoBase {...p}><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" /></IcoBase>;
+const IcoPilha = (p) => <IcoBase {...p}><path d="M12 3l9 5-9 5-9-5 9-5z" /><path d="M3 13l9 5 9-5" /></IcoBase>;
 const IcoAlvo = (p) => <IcoBase {...p}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /></IcoBase>;
 // Título padrão dos cards: ícone + CAIXA ALTA; o mês (ou detalhe) vai pequeno e apagado.
 function TituloCard({ Icone, children, direita = null, sufixo = null, sub = null, mb = 12 }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: mb, minWidth: 0 }}>
-      {Icone && <Icone size={16} color={C.lavender} style={{ flexShrink: 0 }} />}
+      {Icone && <Icone size={20} color={C.lavender} style={{ flexShrink: 0 }} />}
       <span style={{ fontWeight: 700, fontSize: 13, color: C.ink, textTransform: "uppercase", letterSpacing: 0.4, minWidth: 0 }}>{children}</span>
       {sufixo && <span style={{ fontSize: 11, color: C.faint, fontWeight: 500, whiteSpace: "nowrap" }}>· {sufixo}</span>}
       {sub && <span style={{ fontWeight: 500, fontSize: 11.5, color: C.faint }}>{sub}</span>}
@@ -2870,7 +2879,7 @@ function FixosModal({ fixos, custos, mes, onLancar, onAdd, onUpdate, onRemove, o
                 <button type="button" onClick={iniciais} disabled={busy} style={{ ...addBtnStyle, opacity: busy ? 0.7 : 1 }}>Criar lista inicial</button>
               </div>
             ) : faltam.length === 0 ? (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.emerald, fontSize: 13.5, fontWeight: 600, padding: "12px 0" }}><Check size={16} strokeWidth={2.6} /> Todos os {ativos.length} fixos de {monthLabel(mes)} já estão lançados.</div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.emerald, fontSize: 13.5, fontWeight: 600, padding: "12px 0" }}><Check size={16} strokeWidth={2} /> Todos os {ativos.length} fixos de {monthLabel(mes)} já estão lançados.</div>
             ) : faltam.map((f, i) => (
               <div key={f.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 0", borderTop: i === 0 ? "none" : `1px solid ${C.border}` }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -3164,7 +3173,7 @@ function TabHero({ titulo, mesLabel, onLabelClick, destaque, pct = null, pctLabe
         </div>
         {acao && (
           <button className="tap" onClick={acao.onClick} style={{ flexShrink: 0, height: 38, borderRadius: 12, border: "none", background: "#00E0A8", color: "#04201A", fontWeight: 700, fontSize: 13, padding: "0 14px", display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
-            <Plus size={16} strokeWidth={2.6} /> {acao.label}
+            <Plus size={16} strokeWidth={2} /> {acao.label}
           </button>
         )}
       </div>
@@ -3614,8 +3623,8 @@ function CompararMesesPane({ custos, receitas, mes, hidden }) {
   const linhaTot = (rot, va, vb, bomSobe) => (
     <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr 1fr 1fr", gap: 8, alignItems: "baseline", padding: "14px 0", borderBottom: `1px solid ${C.border}` }}>
       <div style={{ fontSize: 12, fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: 0.4 }}>{rot}</div>
-      <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12.5, color: C.text, textAlign: "right" }}>{m(va)}</div>
-      <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12.5, color: C.text, textAlign: "right" }}>{m(vb)}</div>
+      <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12.5, color: C.ink, textAlign: "right" }}>{m(va)}</div>
+      <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12.5, color: C.ink, textAlign: "right" }}>{m(vb)}</div>
       <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12.5, fontWeight: 700, color: corDif(vb - va, bomSobe), textAlign: "right" }}>{dif(vb - va)}</div>
     </div>
   );
@@ -3629,7 +3638,7 @@ function CompararMesesPane({ custos, receitas, mes, hidden }) {
   );
   const linhaDet = (x, i) => (
     <div key={x.nome + i} style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr 1fr 1fr", gap: 8, alignItems: "baseline", padding: "12px 0", borderBottom: `1px solid ${C.border}` }}>
-      <div style={{ fontSize: 12.5, color: C.text, fontWeight: 600, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.nome}</div>
+      <div style={{ fontSize: 12.5, color: C.ink, fontWeight: 600, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.nome}</div>
       <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: C.muted, textAlign: "right" }}>{x.va ? m(x.va) : "—"}</div>
       <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: C.muted, textAlign: "right" }}>{x.vb ? m(x.vb) : "—"}</div>
       <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, fontWeight: 700, color: corDif(x.vb - x.va, false), textAlign: "right" }}>{dif(x.vb - x.va)}</div>
@@ -3676,6 +3685,15 @@ function CompararMesesPane({ custos, receitas, mes, hidden }) {
 // Busca global: acha custos, receitas e tarefas pelo nome (e fonte/observação) e leva ao item. Só leitura; abrir um item apenas mostra o registro.
 function BuscaGlobalModal({ custos, receitas, demandas, fixos = [], compromissos = [], hidden, onPick, onClose }) {
   const [q, setQ] = useState("");
+  // Teclado aberto: a janela termina acima dele (o iPad não encolhe a página, só a área visível).
+  const [tec, setTec] = useState(0);
+  useEffect(() => {
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    if (!vv) return undefined;
+    const f = () => setTec(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    f(); vv.addEventListener("resize", f); vv.addEventListener("scroll", f);
+    return () => { vv.removeEventListener("resize", f); vv.removeEventListener("scroll", f); };
+  }, []);
   const termos = normDesc(q).split(/\s+/).filter(Boolean);
   const casa = (...campos) => { const t = normDesc(campos.filter(Boolean).join(" ")); return termos.every(x => t.includes(x)); };
   const m = (v) => hidden ? "R$ •••••" : fmtBRL(v);
@@ -3700,16 +3718,16 @@ function BuscaGlobalModal({ custos, receitas, demandas, fixos = [], compromissos
       )}
     </div>
   );
-  const rowSt = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", textAlign: "left", background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, padding: "13px 0", cursor: "pointer", color: C.text };
+  const rowSt = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", textAlign: "left", background: "transparent", border: "none", borderBottom: `1px solid ${C.border}`, padding: "13px 0", cursor: "pointer", color: C.ink };
   const nome = { fontSize: 13.5, fontWeight: 600, color: C.ink, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
   const sub = { fontSize: 11.5, color: C.muted, marginTop: 5 };
-  const val = { fontFamily: "'IBM Plex Mono', monospace", fontSize: 12.5, color: C.text, flexShrink: 0 };
+  const val = { fontFamily: "'IBM Plex Mono', monospace", fontSize: 12.5, color: C.ink, flexShrink: 0 };
   const vazio = res && res.c.length + res.r.length + res.d.length + res.f.length + res.k.length === 0;
   return (
-    <Modal title="Buscar" onClose={onClose}>
+    <Modal title="Buscar" onClose={onClose} bottomInset={tec > 80 ? tec : 0}>
       <div style={{ position: "relative", marginBottom: 18 }}>
         <input autoFocus value={q} onChange={e => { setQ(e.target.value); setTodos({ c: false, r: false, d: false, f: false, k: false }); }} placeholder="Custo, receita ou tarefa…" aria-label="Buscar"
-          style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${C.border}`, background: C.page, color: C.text, borderRadius: 14, padding: "14px 16px", fontSize: 16, outline: "none" }} />
+          style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${C.border}`, background: C.page, color: C.ink, borderRadius: 14, padding: "14px 16px", fontSize: 16, outline: "none" }} />
       </div>
       {!res && <EstadoVazio card={false} compacto Icone={IcoLupa} titulo="Busque pelo nome" texto="Ex.: Unimed, Gibson, aluguel, ensaio. Também acha pela fonte (Cartão, PIX…). No PC: / ou Ctrl+K." />}
       {vazio && <EstadoVazio card={false} compacto Icone={IcoLupa} titulo="Nada encontrado" texto="Tente só o começo do nome, sem acento." />}
@@ -3919,7 +3937,7 @@ function FechamentoMesModal({ custos, receitas, mes, hidden, maior = null, fonte
         <div style={{ marginBottom: 30 }}>
           <div style={rotulo}>Em poucas palavras</div>
           <div style={{ ...cartao, display: "flex", flexDirection: "column", gap: 12 }}>
-            {frases.map((f, i) => <div key={i} style={{ fontSize: 13.5, lineHeight: 1.55, color: C.text }}>{f}</div>)}
+            {frases.map((f, i) => <div key={i} style={{ fontSize: 13.5, lineHeight: 1.55, color: C.ink }}>{f}</div>)}
           </div>
         </div>
       )}
@@ -4067,9 +4085,9 @@ function resumoCompromissos(comp, custos, mes) {
 
 function EstadoVazio({ Icone = IcoLista, titulo, texto, acaoLabel, onAcao, compacto = false, card = true }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 10, padding: compacto ? "22px 12px 10px" : "36px 20px", ...(card ? { border: `1px dashed ${C.border}`, borderRadius: 14, background: C.card } : {}) }}>
-      <div style={{ width: 46, height: 46, borderRadius: 14, background: C.emeraldSoft, color: C.emerald, display: "flex", alignItems: "center", justifyContent: "center" }}><Icone size={22} color={C.emerald} /></div>
-      <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{titulo}</div>
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 10, padding: compacto ? "14px 12px 6px" : "36px 20px", ...(card ? { border: `1px dashed ${C.border}`, borderRadius: 14, background: C.card } : {}) }}>
+      <div style={{ width: compacto ? 38 : 46, height: compacto ? 38 : 46, borderRadius: 14, background: C.emeraldSoft, color: C.emerald, display: "flex", alignItems: "center", justifyContent: "center" }}><Icone size={22} color={C.emerald} /></div>
+      <div style={{ fontSize: 15, fontWeight: 700, color: C.ink }}>{titulo}</div>
       {texto && <div style={{ fontSize: 13, lineHeight: 1.55, color: C.muted, maxWidth: 320 }}>{texto}</div>}
       {acaoLabel && onAcao && (
         <button type="button" className="tap" onClick={onAcao} style={{ marginTop: 6, border: `1px solid ${C.emerald}`, background: C.emeraldSoft, color: C.emerald, borderRadius: 999, padding: "10px 18px", fontSize: 12.5, fontWeight: 800, letterSpacing: 0.4, cursor: "pointer" }}>{acaoLabel}</button>
@@ -4860,7 +4878,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
 
       <div id="pt-analises" role="tablist" aria-label="Análises" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 700, fontSize: 13, color: C.ink, textTransform: "uppercase", letterSpacing: 0.4, marginRight: 8 }}><IcoDonut size={16} color={C.emerald} />Análises</span>
-        {[["evolucao", "Evolução", IcoLinha], ["custos", "Custos", Wallet], ["receitas", "Receitas", PiggyBank], ["compromissos", "Compromissos", Calendar], ["comparar", "Comparar", IcoTroca]].filter(([k]) => (k !== "comparar" || fase(3)) && (k !== "compromissos" || fase(4))).map(([k, t, Ic]) => (
+        {[["evolucao", "Evolução", IcoLinha], ["custos", "Custos", Wallet], ["receitas", "Receitas", PiggyBank], ["compromissos", "Compromissos", IcoPilha], ["comparar", "Comparar", IcoTroca]].filter(([k]) => (k !== "comparar" || fase(3)) && (k !== "compromissos" || fase(4))).map(([k, t, Ic]) => (
           <button key={k} type="button" role="tab" aria-selected={analise === k} onClick={() => setAnalise(k)}
             style={{ display: "inline-flex", alignItems: "center", gap: 6, border: `1px solid ${analise === k ? C.emerald : C.border}`, background: analise === k ? C.emeraldSoft : "transparent", color: analise === k ? C.emerald : C.muted, borderRadius: 999, padding: "8px 14px", fontSize: 11.5, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", cursor: "pointer" }}><Ic size={14} />{t}</button>
         ))}
@@ -5369,6 +5387,28 @@ function CalendarioTab({ custos, receitas, demandas, jumpTarget, onConsumeJump }
   let nPagos = 0, nPend = 0, nTar = 0, nRec = 0;
   for (let d = 1; d <= dias; d++) { const e = porDia[iso(d)]; if (e) { nPagos += e.pagos.length; nPend += e.pend.length; nTar += e.tarefas.length; nRec += e.rec.length; } }
   const total = nPagos + nPend + nTar + nRec;
+  // Texto do herói: o que pede atenção (nomes e datas; os números já estão nos chips).
+  const linhasHero = (() => {
+    const ev = [];
+    for (let d = 1; d <= dias; d++) {
+      const e = porDia[iso(d)]; if (!e) continue;
+      e.tarefas.filter(t => t.status !== "Concluída").forEach(t => ev.push({ iso: iso(d), nome: tituloBonito(t.nome) }));
+      e.pend.forEach(c => ev.push({ iso: iso(d), nome: tituloBonito(c.descricao) }));
+    }
+    const dm = (x) => `${x.slice(8, 10)}/${x.slice(5, 7)}`;
+    const lista = (arr) => arr.slice(0, 2).map(x => x.nome).join(", ") + (arr.length > 2 ? ` +${arr.length - 2}` : "");
+    const out = [];
+    if (mes === currentMonth()) {
+      const atr = ev.filter(x => x.iso < hoje), hj = ev.filter(x => x.iso === hoje), prox = ev.filter(x => x.iso > hoje);
+      if (atr.length) out.push({ cor: "#FF8A76", r: "Atrasado", t: lista(atr) });
+      out.push({ cor: "#B8C2E8", r: "Hoje", t: hj.length ? lista(hj) : "nada marcado" });
+      if (prox.length) out.push({ cor: "#FFC53D", r: "Próximo", t: `${dm(prox[0].iso)} · ${prox[0].nome}${prox.length > 1 ? ` (+${prox.length - 1})` : ""}` });
+    } else if (ev.length) {
+      out.push({ cor: "#B8C2E8", r: "Primeiro", t: `${dm(ev[0].iso)} · ${ev[0].nome}` });
+      if (ev.length > 1) out.push({ cor: "#B8C2E8", r: "Último", t: `${dm(ev[ev.length - 1].iso)} · ${ev[ev.length - 1].nome}` });
+    }
+    return out;
+  })();
   const cel = [];
   for (let i = 0; i < primeiroDow; i++) cel.push(null);
   for (let d = 1; d <= dias; d++) cel.push(d);
@@ -5377,12 +5417,13 @@ function CalendarioTab({ custos, receitas, demandas, jumpTarget, onConsumeJump }
     <div>
       <TabHero titulo="Calendário" mesLabel={monthLabel(mes)} onLabelClick={() => setSeletor(true)}
         destaque={{ rotulo: "Eventos no mês", valor: String(total), sub: null }}
-        chips={[{ t: `${nPagos} ${nPagos === 1 ? "pago" : "pagos"}`, cor: "#B8C2E8" }, { t: `${nPend} a pagar`, cor: "#FFC53D" }, { t: `${nRec} ${nRec === 1 ? "entrada" : "entradas"}`, cor: "#4FE8BE" }, { t: `${nTar} ${nTar === 1 ? "tarefa" : "tarefas"}` }]}
+        chips={[{ t: `${nPagos} ${nPagos === 1 ? "pago" : "pagos"}`, cor: "#B8C2E8" }, { t: `${nPend} a pagar`, cor: nPend > 0 ? "#FFC53D" : undefined }, { t: `${nRec} ${nRec === 1 ? "entrada" : "entradas"}`, cor: "#4FE8BE" }, { t: `${nTar} ${nTar === 1 ? "tarefa" : "tarefas"}` }]}
+        aposChips={linhasHero.length ? <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{linhasHero.map((l, i) => <div key={i} style={{ fontSize: 13.5, lineHeight: 1.4, color: "#D5DBF5" }}><span style={{ color: l.cor, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.5, fontSize: 11, marginRight: 10 }}>{l.r}</span>{l.t}</div>)}</div> : null}
         onPrev={() => setMes(shiftMonth(mes, -1))} onNext={() => setMes(shiftMonth(mes, 1))} />
       <div className="in" style={{ background: C.card, boxShadow: shadowSm, borderRadius: 16, padding: 20, marginBottom: 20 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 20 }}>
           <div style={{ fontSize: 12, color: C.faint, lineHeight: 1.5 }}>Toque num dia para ver tudo o que aconteceu ou vence nele.</div>
-          <button type="button" className="tap" onClick={() => setHidden(h => !h)} aria-label={hidden ? "Mostrar valores" : "Ocultar valores"} style={{ border: `1px solid ${C.border}`, background: "transparent", color: C.muted, borderRadius: 10, width: 34, height: 34, flexShrink: 0, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>{hidden ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+          <button type="button" className="tap" onClick={() => setHidden(h => !h)} aria-label={hidden ? "Mostrar valores" : "Ocultar valores"} style={{ border: `1px solid ${C.border}`, background: "transparent", color: C.muted, borderRadius: 10, width: 34, height: 34, flexShrink: 0, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>{hidden ? <EyeOff size={16} /> : <Eye size={16} />}</button>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6 }}>
           {["D", "S", "T", "Q", "Q", "S", "S"].map((l, i) => <div key={i} style={{ textAlign: "center", fontSize: 10.5, fontWeight: 700, color: C.faint, letterSpacing: 0.4, paddingBottom: 4 }}>{l}</div>)}
@@ -5414,6 +5455,7 @@ function CalendarioTab({ custos, receitas, demandas, jumpTarget, onConsumeJump }
           <span style={{ display: "flex", alignItems: "center", gap: 6 }}>{ponto("e", C.amber, "q")}tarefa</span>
         </div>
       </div>
+      <div style={{ height: 28 }} />
       {dia && <DiaModal iso={dia} ev={porDia[dia] || { rec: [], pagos: [], pend: [], tarefas: [] }} hidden={hidden} onClose={() => setDia(null)} />}
       {seletor && <SeletorMes mes={mes} onPick={setMes} onClose={() => setSeletor(false)} />}
     </div>
@@ -5704,7 +5746,7 @@ function CustosTab({ custos, onAdd, onRemove, onUpdate, jumpTarget, onConsumeJum
         border: "none", background: "transparent", color: C.faint, cursor: "pointer",
         padding: 4, display: "flex", alignItems: "center", flexShrink: 0
     }}>
-        <Trash2 size={15} />
+        <Trash2 size={16} />
       </button>
                       </div>
   );
@@ -6116,24 +6158,24 @@ function ReceitasTab({ receitas, onAdd, onRemove, onUpdate, inicioContagem, jump
         pct={totals.totalPrevisto > 0 ? (totals.totalRecebido / totals.totalPrevisto) * 100 : 0}
         pctLabel={totals.totalPrevisto > 0 ? `${Math.round((totals.totalRecebido / totals.totalPrevisto) * 100)}% do previsto recebido` : null}
         aposChips={(
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 8 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
             {pilulasRec.slice(0, 8).map(({ r, label, cheio }) => (
               <button key={r.id} type="button" className="tap" onClick={() => openEdit(r)} title={`${cheio} · abrir esta receita`}
-                style={{ minWidth: 0, textAlign: "left", padding: "8px 11px 9px", borderRadius: 12, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)", cursor: "pointer", fontFamily: "inherit" }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#E6EBFA", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</div>
-                <div style={{ height: 4, borderRadius: 2, background: fonteColorIn(r.contaDestino), marginTop: 7 }} />
+                style={{ minWidth: 0, maxWidth: 150, display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 999, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)", cursor: "pointer", fontFamily: "inherit" }}>
+                <span style={{ width: 7, height: 7, borderRadius: "50%", background: fonteColorIn(r.contaDestino), flexShrink: 0 }} />
+                <span style={{ fontSize: 11.5, fontWeight: 700, color: "#E6EBFA", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
               </button>
             ))}
             {pilulasRec.length > 8 && <div style={{ display: "flex", alignItems: "center", padding: "0 6px", fontSize: 12, fontWeight: 700, color: "#8B93B5" }}>+{pilulasRec.length - 8}</div>}
             {pilulasRec.length === 0 && <span style={{ fontSize: 12, color: "#8B93B5" }}>nenhuma ainda</span>}
             {esperadas.map(g => (
               <button key={g.titulo} type="button" className="tap" onClick={() => abrirEsperada(g)} title={`${tituloCaso(g.titulo)} · esperada · abrir formulário preenchido`}
-                style={{ minWidth: 0, textAlign: "left", padding: "8px 11px 9px", borderRadius: 12, background: "rgba(255,197,61,0.07)", border: "1px dashed rgba(255,197,61,0.5)", cursor: "pointer", fontFamily: "inherit" }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#FFC53D", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{rotuloReceita(g.titulo)}</div>
-                <div style={{ fontSize: 10.5, fontWeight: 700, color: "#FFC53D", opacity: 0.85, marginTop: 5, fontFamily: "'IBM Plex Mono', monospace" }}>{g.faltam ? `${g.faltam} × ${fmtBRL(g.unidade)}` : fmtBRL(g.valor)}</div>
+                style={{ minWidth: 0, display: "inline-flex", alignItems: "center", gap: 7, padding: "4px 10px", borderRadius: 999, background: "rgba(255,197,61,0.07)", border: "1px dashed rgba(255,197,61,0.5)", cursor: "pointer", fontFamily: "inherit" }}>
+                <span style={{ fontSize: 11.5, fontWeight: 700, color: "#FFC53D", whiteSpace: "nowrap" }}>{rotuloReceita(g.titulo)}</span>
+                <span style={{ fontSize: 10.5, fontWeight: 700, color: "#FFC53D", opacity: 0.85, fontFamily: "'IBM Plex Mono', monospace", whiteSpace: "nowrap" }}>{g.faltam ? `${g.faltam} × ${fmtBRL(g.unidade)}` : fmtBRL(g.valor)}</span>
               </button>
             ))}
-            {esperadas.some(g => g.faltam) && <button type="button" className="tap" onClick={() => dispensarBC(mesFiltro)} style={{ alignSelf: "center", padding: "8px 11px", borderRadius: 12, background: "transparent", border: "1px solid rgba(255,255,255,0.14)", color: "#8B93B5", fontSize: 11.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Dispensar BC</button>}
+            {esperadas.some(g => g.faltam) && <button type="button" className="tap" onClick={() => dispensarBC(mesFiltro)} style={{ alignSelf: "center", padding: "4px 10px", borderRadius: 999, background: "transparent", border: "1px solid rgba(255,255,255,0.14)", color: "#8B93B5", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Dispensar BC</button>}
           </div>
         )}
         acao={{ label: "Nova", onClick: openNew }}
@@ -6255,8 +6297,8 @@ function MonthCard({ nome, pago, saldo, status, pctLiquidado, temDados, atual, f
           <span style={{ fontWeight: 700, fontSize: 14, color: C.ink }}>{nome}</span>
         </span>
         {temDados && (quitado
-          ? <Check size={15} color={C.emerald} strokeWidth={2.6} style={{ flexShrink: 0 }} />
-          : status === "Pendências" ? <AlertCircle size={15} color={C.amber} style={{ flexShrink: 0 }} /> : null)}
+          ? <Check size={16} color={C.emerald} strokeWidth={2} style={{ flexShrink: 0 }} />
+          : status === "Pendências" ? <AlertCircle size={16} color={C.amber} style={{ flexShrink: 0 }} /> : null)}
       </div>
       {temDados ? (
         <>
@@ -6702,7 +6744,7 @@ function DemandasTab({ demandas, onAdd, onRemove, onUpdate, onStatusChange, jump
                           border: "none", background: "transparent", color: C.faint, cursor: "pointer",
                           padding: 2, display: "flex", alignItems: "center", flexShrink: 0, marginRight: 24
                         }}>
-                          <Trash2 size={15} />
+                          <Trash2 size={16} />
                         </button>
                       </div>
                       <div style={{ fontSize: 11.5, color: C.muted, marginBottom: 3 }}>
