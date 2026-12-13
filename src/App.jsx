@@ -23,7 +23,7 @@ const fixosCol = collection(db, "recorrentes");   // list of monthly fixed costs
 
 // Deploy em etapas (08 a 12/12/2026): cada fase liga os blocos grandes do dia; 6 = tudo ligado (consolidado de 13/12).
 // 1 = base · 2 = gestos e alertas · 3 = análises e fechamento · 4 = compromissos e novas telas · 5 = dados e regras
-const FASE = 3;
+const FASE = 4;
 const fase = (n) => FASE >= n;
 
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -3666,7 +3666,7 @@ function CompararMesesPane({ custos, receitas, mes, hidden }) {
           <TituloCard Icone={IcoBarras} mb={8}>Maiores variações</TituloCard>
           {cab}
           {porNome.map(linhaDet)}
-          <div style={{ fontSize: 11.5, color: C.faint, marginTop: 12, lineHeight: 1.5 }}>Compara pelo nome do custo; só entra o que foi pago.</div>
+          <div style={{ fontSize: 11.5, color: C.faint, marginTop: 12, lineHeight: 1.5 }}>Compara pelo nome do custo; só entra o que foi pago.{(a === hojeMes || b === hojeMes) ? ` ${monthLabel(hojeMes)} ainda está em andamento: o que não aparece nele pode só não ter sido pago ainda.` : ""}</div>
         </div>
       )}
     </div>
@@ -3946,6 +3946,7 @@ function FechamentoMesModal({ custos, receitas, mes, hidden, maior = null, fonte
         </div>
       )}
       {!fechado && <p style={{ fontSize: 12.5, color: C.faint, lineHeight: 1.7, marginTop: 24, marginBottom: 0 }}>Este mês ainda está em andamento. Quando ele fechar, a comparação com o mês anterior aparece aqui.</p>}
+      <div style={{ height: 32 }} />
     </Modal>
   );
 }
@@ -4438,7 +4439,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
       m.value += v;
       if (c.valorPago == null) m.pend += v;
     });
-    return Object.entries(map).map(([name, m]) => ({ name, value: m.value, pend: m.pend })).sort((a, b) => b.value - a.value);
+    return Object.entries(map).map(([name, m]) => ({ name, value: m.value, pend: m.pend })).filter(x => x.value > 0).sort((a, b) => b.value - a.value);
   }, [custos, mesAtual]);
   const meiosMes = useMemo(() => notasMeios(custos.filter(c => c.mes === mesAtual)), [custos, mesAtual]);
 
@@ -5376,7 +5377,7 @@ function CalendarioTab({ custos, receitas, demandas, jumpTarget, onConsumeJump }
     <div>
       <TabHero titulo="Calendário" mesLabel={monthLabel(mes)} onLabelClick={() => setSeletor(true)}
         destaque={{ rotulo: "Eventos no mês", valor: String(total), sub: null }}
-        chips={[{ t: `${nPagos} pagos`, cor: "#B8C2E8" }, { t: `${nPend} a pagar`, cor: "#FFC53D" }, { t: `${nRec} entradas`, cor: "#4FE8BE" }, { t: `${nTar} tarefas` }]}
+        chips={[{ t: `${nPagos} ${nPagos === 1 ? "pago" : "pagos"}`, cor: "#B8C2E8" }, { t: `${nPend} a pagar`, cor: "#FFC53D" }, { t: `${nRec} ${nRec === 1 ? "entrada" : "entradas"}`, cor: "#4FE8BE" }, { t: `${nTar} ${nTar === 1 ? "tarefa" : "tarefas"}` }]}
         onPrev={() => setMes(shiftMonth(mes, -1))} onNext={() => setMes(shiftMonth(mes, 1))} />
       <div className="in" style={{ background: C.card, boxShadow: shadowSm, borderRadius: 16, padding: 20, marginBottom: 20 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 20 }}>
@@ -5506,7 +5507,7 @@ function CustosTab({ custos, onAdd, onRemove, onUpdate, jumpTarget, onConsumeJum
     const [ay, am] = mf.split("-").map(Number);
     const mesAnt = am === 1 ? `${ay - 1}-12` : `${ay}-${String(am - 1).padStart(2, "0")}`;
     const ant = custos.find(c => c.mes === mesAnt && (normDesc(c.descricao) === normDesc(fx.descricao) || nomeBaseCusto(c.descricao) === nomeBaseCusto(fx.descricao)));   // aceita "Unimed Novembro" como o mês anterior de "Unimed"
-    const valorBase = fx.valor || (ant ? Number(ant.valorPrevisto || ant.valorPago || 0) : 0);
+    const valorBase = Number(fx.valorPago || fx.valor || 0) || (ant ? Number(ant.valorPrevisto || ant.valorPago || 0) : 0);
     const pagoEsp = fx.valorPago || (ant && Number(ant.valorPago)) || valorBase || 0;
     setForm({ ...blankCusto(mf), fixoId: fx.id || "", descricao: fx.descricao, vencimento: vencimentoDoFixo(fx, mf),
       valorPrevisto: valorBase ? fmtValorInput(valorBase) : "", fonte: fx.fonte || (ant && ant.fonte) || "", obs: (ant && ant.obs) || "",
