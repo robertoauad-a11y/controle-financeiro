@@ -30,7 +30,7 @@ const fixosCol = collection(db, "recorrentes");   // list of monthly fixed costs
 
 // Deploy em etapas (08 a 12/12/2026): cada fase liga os blocos grandes do dia; 6 = tudo ligado (consolidado de 13/12).
 // 1 = base · 2 = gestos e alertas · 3 = análises e fechamento · 4 = compromissos e novas telas · 5 = dados e regras
-const FASE = 4;
+const FASE = 6;
 const fase = (n) => FASE >= n;
 
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -2121,12 +2121,12 @@ function useAtencao(custos, demandas, dias = 7, diaHoje = null) {
 
 // "Atrasado há 20 dias" stays in days; very old items read better in months.
 // Center label for donut charts (total inside the hole).
-function DonutTotal({ total, hidden }) {
+function DonutTotal({ total, hidden, grande = false }) {
   const txt = hidden ? "•••" : Number(total || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (
     <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-      <span style={{ fontSize: 9, color: C.faint, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>total</span>
-      <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, fontWeight: 700, color: C.ink }}>{txt}</span>
+      <span style={{ fontSize: grande ? 11 : 9, color: C.faint, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>total</span>
+      <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: grande ? 17 : 11, fontWeight: 700, color: C.ink }}>{txt}</span>
     </div>
   );
 }
@@ -2174,7 +2174,9 @@ function useCentralAvisos(custos, demandas, fixos, dias = 14, diaHoje = null) {
       const data = vencimentoDoFixo(f, mes);
       const d = diasAteVenc(data);
       if (d === null || d > dias) return;
-      const v = Number(f.valorPago || f.valor || 0);
+      // Mesma regra do Próximos dias e da Projeção: sem valor cadastrado, usa o lançamento do mês anterior com o mesmo nome.
+      const ant = custos.find(c => c.mes === shiftMonth(mes, -1) && normDesc(c.descricao) === normDesc(f.descricao));
+      const v = Number(f.valorPago || f.valor || 0) || (ant ? Number(ant.valorPrevisto || ant.valorPago || 0) : 0);
       lista.push({
         id: `f-${f.id || f.descricao}`, tipo: "Fixo", label: f.descricao, data, fixo: true, fixoRef: f, valor: v > 0 ? v : null, atrasado: d < 0,
         sub: d < 0 ? `a lançar · venceu há ${-d} ${-d === 1 ? "dia" : "dias"}` : d === 0 ? "a lançar · vence hoje" : d === 1 ? "a lançar · vence amanhã" : `a lançar · vence em ${d} dias`
@@ -3214,17 +3216,17 @@ function TabHero({ titulo, mesLabel, onLabelClick, destaque, pct = null, pctLabe
   );
 }
 
-function BarraEmpilhada({ dados, corDe, hidden, nota, totalLabel = "Total", altura = 40, espaco = 8, rosca = false }) {
+function BarraEmpilhada({ dados, corDe, hidden, nota, totalLabel = "Total", altura = 40, espaco = 8, rosca = false, tamanho = 190 }) {
   const total = dados.reduce((t, d) => t + d.value, 0) || 1;
   if (rosca) {
     return (
       <div>
         <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
-          <div style={{ width: 190, height: 190, position: "relative" }}>
-            <DonutTotal total={dados.reduce((t, d) => t + d.value, 0)} hidden={hidden} />
+          <div style={{ width: tamanho, maxWidth: "100%", aspectRatio: "1 / 1", position: "relative" }}>
+            <DonutTotal total={dados.reduce((t, d) => t + d.value, 0)} hidden={hidden} grande={tamanho > 220} />
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie stroke="none" data={dados} dataKey="value" nameKey="name" innerRadius={58} outerRadius={92} paddingAngle={dados.length > 1 ? 2 : 0}>
+                <Pie stroke="none" data={dados} dataKey="value" nameKey="name" innerRadius="61%" outerRadius="97%" paddingAngle={dados.length > 1 ? 2 : 0}>
                   {dados.map(d => <Cell key={d.name} fill={corDe(d.name)} />)}
                 </Pie>
                 <Tooltip separator=": " formatter={(v) => fmtBRL(v)} contentStyle={{ borderRadius: 10, border: "none", background: C.card, boxShadow: shadowMd, fontSize: 12, color: C.ink }} itemStyle={{ color: C.ink }} labelStyle={{ color: C.muted }} />
@@ -4894,7 +4896,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
         <div className="in cardAn" style={{ background: C.card, boxShadow: sombraAn(), borderRadius: 16, padding: 20, marginBottom: 20, animationDelay: "40ms", display: "flex", flexDirection: "column" }}>
           <TituloCard Icone={IcoDonut} direita={mesLabel}>Custos por fonte</TituloCard>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-            <BarraEmpilhada rosca espaco={14} dados={porFonte} corDe={fonteColor} hidden={hidden} nota={meiosMes.join(" · ")} totalLabel="Lançado (pago + a pagar)" />
+            <BarraEmpilhada rosca tamanho={300} espaco={14} dados={porFonte} corDe={fonteColor} hidden={hidden} nota={meiosMes.join(" · ")} totalLabel="Lançado (pago + a pagar)" />
           </div>
         </div>
         )}
@@ -4903,7 +4905,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
         <div className="in cardAn" style={{ background: C.card, boxShadow: sombraAn(), borderRadius: 16, padding: 20, marginBottom: 20, animationDelay: "120ms", display: "flex", flexDirection: "column" }}>
           <TituloCard Icone={IcoDonut} direita={mesLabel}>Receitas por título</TituloCard>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-            <BarraEmpilhada rosca espaco={14} dados={porCategoriaRosca} corDe={(n) => n === "Demais" ? "#6B7394" : catColor(n)} hidden={hidden} />
+            <BarraEmpilhada rosca tamanho={300} espaco={14} dados={porCategoriaRosca} corDe={(n) => n === "Demais" ? "#6B7394" : catColor(n)} hidden={hidden} />
           </div>
         </div>
         )}
@@ -5338,7 +5340,7 @@ function DiaModal({ iso, ev, hidden, onClose }) {
     </div>
   );
   return (
-    <Modal title={`${dow}, ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`} onClose={onClose}>
+    <Modal title={`${dow.charAt(0).toUpperCase()}${dow.slice(1)}, ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`} onClose={onClose}>
       {temMov && (
         <div style={{ display: "flex", gap: "16px 20px", flexWrap: "wrap", padding: "4px 0 26px" }}>
           <div><div style={{ fontSize: 11, color: C.faint, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>Entrou</div><div style={{ ...mono, color: C.emerald, fontSize: 15, marginTop: 6 }}>{money(entrou)}</div></div>
@@ -6157,27 +6159,34 @@ function ReceitasTab({ receitas, onAdd, onRemove, onUpdate, inicioContagem, jump
         ]}
         pct={totals.totalPrevisto > 0 ? (totals.totalRecebido / totals.totalPrevisto) * 100 : 0}
         pctLabel={totals.totalPrevisto > 0 ? `${Math.round((totals.totalRecebido / totals.totalPrevisto) * 100)}% do previsto recebido` : null}
-        aposChips={(
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-            {pilulasRec.slice(0, 8).map(({ r, label, cheio }) => (
+        faixa={(pilulasRec.length > 0 || esperadas.length > 0) ? (
+          <div style={{ display: "flex", gap: 4 }} aria-label="Receitas do mês: cada bloco é uma receita, com a data; em tracejado, as esperadas">
+            {pilulasRec.slice(0, 6).map(({ r, label, cheio }) => (
               <button key={r.id} type="button" className="tap" onClick={() => openEdit(r)} title={`${cheio} · abrir esta receita`}
-                style={{ minWidth: 0, maxWidth: 150, display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 999, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)", cursor: "pointer", fontFamily: "inherit" }}>
-                <span style={{ width: 7, height: 7, borderRadius: "50%", background: fonteColorIn(r.contaDestino), flexShrink: 0 }} />
-                <span style={{ fontSize: 11.5, fontWeight: 700, color: "#E6EBFA", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+                style={{ flex: 1, minWidth: 0, textAlign: "center", padding: "5px 2px 6px", borderRadius: 9, background: "rgba(255,255,255,0.04)", border: "1px solid transparent", cursor: "pointer", fontFamily: "inherit" }}>
+                <div style={{ fontSize: 10.5, fontWeight: 700, color: "#E6EBFA", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", padding: "0 3px" }}>{label}</div>
+                <div style={{ height: 10, display: "flex", alignItems: "center", justifyContent: "center", marginTop: 3 }}>
+                  <span style={{ width: 14, height: 6, borderRadius: 3, background: fonteColorIn(r.contaDestino) }} />
+                </div>
+                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 9.5, fontWeight: 600, color: "#8B93B5", marginTop: 2 }}>{r.dataRecebimento ? fmtDate(r.dataRecebimento).slice(0, 5) : "—"}</div>
               </button>
             ))}
-            {pilulasRec.length > 8 && <div style={{ display: "flex", alignItems: "center", padding: "0 6px", fontSize: 12, fontWeight: 700, color: "#8B93B5" }}>+{pilulasRec.length - 8}</div>}
-            {pilulasRec.length === 0 && <span style={{ fontSize: 12, color: "#8B93B5" }}>nenhuma ainda</span>}
+            {pilulasRec.length > 6 && <div style={{ flex: "0 0 auto", display: "flex", alignItems: "center", padding: "0 6px", fontSize: 11.5, fontWeight: 700, color: "#8B93B5" }}>+{pilulasRec.length - 6}</div>}
             {esperadas.map(g => (
               <button key={g.titulo} type="button" className="tap" onClick={() => abrirEsperada(g)} title={`${tituloCaso(g.titulo)} · esperada · abrir formulário preenchido`}
-                style={{ minWidth: 0, display: "inline-flex", alignItems: "center", gap: 7, padding: "4px 10px", borderRadius: 999, background: "rgba(255,197,61,0.07)", border: "1px dashed rgba(255,197,61,0.5)", cursor: "pointer", fontFamily: "inherit" }}>
-                <span style={{ fontSize: 11.5, fontWeight: 700, color: "#FFC53D", whiteSpace: "nowrap" }}>{rotuloReceita(g.titulo)}</span>
-                <span style={{ fontSize: 10.5, fontWeight: 700, color: "#FFC53D", opacity: 0.85, fontFamily: "'IBM Plex Mono', monospace", whiteSpace: "nowrap" }}>{g.faltam ? `${g.faltam} × ${fmtBRL(g.unidade)}` : fmtBRL(g.valor)}</span>
+                style={{ flex: 1.3, minWidth: 0, textAlign: "center", padding: "5px 2px 6px", borderRadius: 9, background: "rgba(255,197,61,0.07)", border: "1px dashed rgba(255,197,61,0.5)", cursor: "pointer", fontFamily: "inherit" }}>
+                <div style={{ fontSize: 10.5, fontWeight: 700, color: "#FFC53D", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", padding: "0 3px" }}>{rotuloReceita(g.titulo)}</div>
+                <div style={{ height: 10, display: "flex", alignItems: "center", justifyContent: "center", marginTop: 3 }}>
+                  <span style={{ width: 14, height: 6, borderRadius: 3, background: "#FFC53D", opacity: 0.55 }} />
+                </div>
+                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 9.5, fontWeight: 700, color: "#FFC53D", marginTop: 2, whiteSpace: "nowrap" }}>{g.faltam ? `${g.faltam} × ${fmtBRL(g.unidade).replace("R$", "").trim()}` : fmtBRL(g.valor).replace("R$", "").trim()}</div>
               </button>
             ))}
-            {esperadas.some(g => g.faltam) && <button type="button" className="tap" onClick={() => dispensarBC(mesFiltro)} style={{ alignSelf: "center", padding: "4px 10px", borderRadius: 999, background: "transparent", border: "1px solid rgba(255,255,255,0.14)", color: "#8B93B5", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Dispensar BC</button>}
           </div>
-        )}
+        ) : null}
+        rodapeExtra={esperadas.some(g => g.faltam) ? (
+          <button type="button" className="tap" onClick={() => dispensarBC(mesFiltro)} style={{ border: "none", background: "transparent", color: "#8B93B5", fontFamily: "inherit", fontSize: 11, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", cursor: "pointer", padding: "8px 4px" }}>Dispensar BC</button>
+        ) : null}
         acao={{ label: "Nova", onClick: openNew }}
         onPrev={() => setMesFiltro(m => shiftMonth(m, -1))} onNext={() => setMesFiltro(m => shiftMonth(m, 1))} />
       {showSeletorMesR && <SeletorMes mes={mesFiltro} onPick={setMesFiltro} onClose={() => setShowSeletorMesR(false)} />}
