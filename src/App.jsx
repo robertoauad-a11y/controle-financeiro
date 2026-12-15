@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   Plus as LuPlus, Trash2 as LuTrash2, X as LuX, Wallet as LuWallet, TrendingUp as LuTrendingUp, TrendingDown as LuTrendingDown, ClipboardList as LuClipboardList,
   Calendar as LuCalendar, Check as LuCheck, AlertCircle as LuAlertCircle, Clock as LuClock, Filter as LuFilter, ChevronDown as LuChevronDown, PiggyBank as LuPiggyBank,
-  Home as LuHome, ArrowRight as LuArrowRight, Download as LuDownload, Pencil as LuPencil, Eye as LuEye, EyeOff as LuEyeOff, Sun as LuSun, Moon as LuMoon, Bell as LuBell
+  Home as LuHome, ArrowRight as LuArrowRight, Download as LuDownload, Pencil as LuPencil, Eye as LuEye, EyeOff as LuEyeOff, Sun as LuSun, Moon as LuMoon, Bell as LuBell, Cloud as LuCloud, CloudSun as LuCloudSun, CloudRain as LuCloudRain, CloudLightning as LuCloudLightning, CloudFog as LuCloudFog, Snowflake as LuSnowflake, MapPin as LuMapPin
 } from "lucide-react";
 // Ícones: um traço só (1.75) em todo o app, os da biblioteca e os próprios. Para mudar a espessura do app inteiro, basta este número.
 const ICO_TRACO = 1.75;
@@ -10,7 +10,7 @@ const luIcone = (I) => ({ strokeWidth = ICO_TRACO, ...p }) => <I strokeWidth={st
 const Plus = luIcone(LuPlus), Trash2 = luIcone(LuTrash2), X = luIcone(LuX), Wallet = luIcone(LuWallet), TrendingUp = luIcone(LuTrendingUp), TrendingDown = luIcone(LuTrendingDown);
 const ClipboardList = luIcone(LuClipboardList), Calendar = luIcone(LuCalendar), Check = luIcone(LuCheck), AlertCircle = luIcone(LuAlertCircle), Clock = luIcone(LuClock), Filter = luIcone(LuFilter);
 const ChevronDown = luIcone(LuChevronDown), PiggyBank = luIcone(LuPiggyBank), HomeIcon = luIcone(LuHome), ArrowRight = luIcone(LuArrowRight), Download = luIcone(LuDownload), Pencil = luIcone(LuPencil);
-const Eye = luIcone(LuEye), EyeOff = luIcone(LuEyeOff), Sun = luIcone(LuSun), Moon = luIcone(LuMoon), Bell = luIcone(LuBell);
+const Eye = luIcone(LuEye), EyeOff = luIcone(LuEyeOff), Sun = luIcone(LuSun), Moon = luIcone(LuMoon), Bell = luIcone(LuBell), Cloud = luIcone(LuCloud), CloudSun = luIcone(LuCloudSun), CloudRain = luIcone(LuCloudRain), CloudLightning = luIcone(LuCloudLightning), CloudFog = luIcone(LuCloudFog), Snowflake = luIcone(LuSnowflake), MapPin = luIcone(LuMapPin);
 import * as XLSX from "xlsx";
 import { auth, db } from "./firebase.js";
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
@@ -919,7 +919,7 @@ const NAV_ITEMS = [
   { key: "dashboard", label: "Início", icon: TrendingUp },
   { key: "custos", label: "Custos", icon: Wallet },
   { key: "receitas", label: "Receitas", icon: PiggyBank },
-  { key: "resumo", label: "Anual", icon: Calendar },
+  { key: "resumo", label: "Anual", icon: IcoAnual },
   { key: "demandas", label: "Tarefas", icon: ClipboardList },
   { key: "calendario", label: "Calendário", icon: IcoAgenda },
 ];
@@ -1149,7 +1149,7 @@ function BottomNav({ tab, setTab }) {
     <nav style={{
       position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 40,
       background: C.card, boxShadow: `0 -1px 0 ${C.border}, ${shadowNav}`,
-      display: "flex", justifyContent: "space-around", padding: "10px 6px calc(10px + env(safe-area-inset-bottom))"
+      display: "flex", justifyContent: "space-around", padding: "10px max(6px, calc((100vw - 760px) / 2)) calc(10px + env(safe-area-inset-bottom))"
     }}>
       {NAV_ITEMS.filter(i => i.key !== "calendario" || fase(4)).map(item => {
         const Icon = item.icon;
@@ -1690,6 +1690,9 @@ export default function App() {
         @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-thumb { background: ${C.border}; border-radius: 4px; }
+        @media (min-width: 761px) { .heroEsq { max-width: calc(100% - 240px); } }
+        .heroLateral { position: absolute; right: 22px; top: 64px; width: 214px; }
+        @media (max-width: 760px) { .heroLateral { position: relative; right: auto; top: auto; width: auto; margin-top: 14px; } }
         button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid ${C.emerald}; outline-offset: 1px; }
         .tap { transition: transform .15s cubic-bezier(.34,1.56,.64,1), box-shadow .15s ease, filter .15s ease; }
         @media (hover: hover) and (pointer: fine) {
@@ -1710,6 +1713,9 @@ export default function App() {
         @media (min-width: 680px) and (max-width: 1099px) { .grid2.igual { grid-auto-rows: 1fr; } }
         @media (min-width: 680px) { .cardAn { min-height: 380px; } }
         @media (min-width: 1100px) { .grid2 { grid-template-columns: 1fr 1fr 1fr; } }
+        /* Sem buracos em tela larga: 2 ou 4 cartões ocupam a largura toda em 2 colunas; 1 cartão ocupa a linha. */
+        @media (min-width: 1100px) { .listaCols{display:grid !important;grid-template-columns:1fr 1fr;gap:10px 14px;align-items:start} }
+        @media (min-width: 1100px) { .grid2:has(> :nth-child(2):last-child), .grid2:has(> :nth-child(4):last-child) { grid-template-columns: 1fr 1fr; } .grid2:has(> :only-child) { grid-template-columns: 1fr; } }
         input[type="date"]::-webkit-date-and-time-value, input[type="month"]::-webkit-date-and-time-value { text-align: left; }
         .grid2c { display: grid; grid-template-columns: 1fr; gap: 20px; }
         @media (min-width: 680px) { .grid2c { grid-template-columns: 1fr 1fr; } .grid2c > * { margin-bottom: 0 !important; } }
@@ -1754,8 +1760,8 @@ export default function App() {
         {tab === "dashboard" && <DashboardTab key={diaHoje} jumpTarget={jumpTarget && jumpTarget.tab === "dashboard" ? jumpTarget : null} onConsumeJump={() => setJumpTarget(null)} compromissos={compromissos} onAddComp={addFixo} onUpdateComp={updateFixo} onRemoveComp={removeFixo} custos={data.custos} receitas={receitasRenda} depositos={depositosRec} demandas={data.demandas} onNavigate={goToItem} onConcluirDemanda={(id) => updateDemandaStatus(id, "Concluída")} onExcluirDemanda={excluirDemandaAlerta} dispVer={dispVer} inicioContagem={inicioContagem} fixos={fixos} recRec={recRec} topo={topoApp} onAbrirCentral={(h) => setCentralAberta({ hidden: !!h })} central={central} agenda={agenda} />}
         {tab === "custos" && <CustosTab key={diaHoje} fixos={fixos} fixosErro={fixosErro} onAddFixo={addFixo} onUpdateFixo={updateFixo} onRemoveFixo={removeFixo} custos={data.custos} onAdd={addCusto} onRemove={removeCusto} onUpdate={updateCusto} jumpTarget={jumpTarget && jumpTarget.tab === "custos" ? jumpTarget : null} onConsumeJump={() => setJumpTarget(null)} />}
         {tab === "receitas" && <ReceitasTab key={diaHoje} recRec={recRec} recErro={recRecErro} onAddRec={addRecRec} onUpdateRec={updateRecRec} onRemoveRec={removeRecRec} receitas={data.receitas} onAdd={addReceita} onRemove={removeReceita} onUpdate={updateReceita} inicioContagem={inicioContagem} jumpTarget={jumpTarget && jumpTarget.tab === "receitas" ? jumpTarget : null} onConsumeJump={() => setJumpTarget(null)} />}
-        {tab === "resumo" && <ResumoTab key={diaHoje} custos={data.custos} receitas={receitasRenda} inicioContagem={inicioContagem} onChangeInicio={mudarInicioContagem} />}
-        {fase(4) && tab === "calendario" && <CalendarioTab key={diaHoje} custos={data.custos} receitas={receitasRenda} demandas={data.demandas} jumpTarget={jumpTarget && jumpTarget.tab === "calendario" ? jumpTarget : null} onConsumeJump={() => setJumpTarget(null)} />}
+        {tab === "resumo" && <ResumoTab key={diaHoje} custos={data.custos} fixos={fixos} receitas={receitasRenda} inicioContagem={inicioContagem} onChangeInicio={mudarInicioContagem} />}
+        {fase(4) && tab === "calendario" && <CalendarioTab key={diaHoje} fixos={fixos} custos={data.custos} receitas={receitasRenda} demandas={data.demandas} jumpTarget={jumpTarget && jumpTarget.tab === "calendario" ? jumpTarget : null} onConsumeJump={() => setJumpTarget(null)} />}
         {tab === "demandas" && <DemandasTab key={diaHoje} demandas={data.demandas} onAdd={addDemanda} onRemove={removerDemandaDesfazer} onUpdate={updateDemanda} onStatusChange={updateDemandaStatus} jumpTarget={jumpTarget && jumpTarget.tab === "demandas" ? jumpTarget : null} onConsumeJump={() => setJumpTarget(null)} />}
       </main>
 
@@ -1931,8 +1937,8 @@ function BalanceHero({ pix, saldo, trendAtual, trendAnterior, mesLabel, hidden, 
               {contasLinha.map(c => (
                 <span key={c.fonte} style={{ fontSize: 11.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", borderRadius: 999, padding: "4px 10px", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)", color: "#B8BFDB" }}>
                   {c.fonte === "Conta Salário" ? "CS" : c.fonte === "Conta Corrente" ? "CC" : c.fonte}{" "}
-                  <strong style={{ color: c.saldo < 0 ? "#FF8A76" : "#4FE8BE" }}>{c.saldo < 0 ? "−" : "+"}{fmtBRL(Math.abs(c.saldo)).replace("R$", "").trim()}</strong>
-                  {c.sobra > 0 && <span style={{ fontWeight: 500, color: "#8B93B5" }}> · com sobra</span>}
+                  {(() => { const mov = c.saldo - (c.sobra || 0); return <strong style={{ color: mov < 0 ? "#FF8A76" : "#4FE8BE" }}>{mov < 0 ? "−" : "+"}{fmtBRL(Math.abs(mov)).replace("R$", "").trim()}</strong>; })()}
+                  {c.sobra > 0 && <span style={{ fontWeight: 500, color: "#8B93B5" }}> · sobra {fmtBRL(c.sobra).replace("R$", "").trim()} de antes</span>}
                 </span>
               ))}
             </div>
@@ -2144,7 +2150,7 @@ const saldoCor = (v) => Math.abs(v) < SALDO_NEUTRO ? C.lavender : v < 0 ? C.cora
 const fmtAtraso = (dias) => {
   if (!(dias > 0)) return "Atrasado";
   if (dias < 30) return `Atrasado há ${dias} ${dias === 1 ? "dia" : "dias"}`;
-  const meses = Math.max(1, Math.round(dias / 30));
+  const meses = Math.max(1, Math.floor(dias / 30));
   return `Atrasado há ${meses} ${meses === 1 ? "mês" : "meses"}`;
 };
 
@@ -3150,7 +3156,7 @@ function TilesAnalise({ itens, hidden }) {
 }
 
 // Cartão de abertura das abas (Custos, Receitas, Anual, Tarefas): título, número principal, ação e navegação de mês.
-function TabHero({ titulo, mesLabel, onLabelClick, destaque, pct = null, pctLabel = null, chips = null, aposChips = null, faixa = null, rodapeExtra = null, rodapeTexto = null, rodapeCor = "#B8C2E8", acao, onPrev, onNext, prevOff = false, nextOff = false }) {
+function TabHero({ titulo, mesLabel, onLabelClick, destaque, pct = null, pctLabel = null, chips = null, aposChips = null, faixa = null, lateral = null, rodapeExtra = null, rodapeTexto = null, rodapeCor = "#B8C2E8", acao, onPrev, onNext, prevOff = false, nextOff = false }) {
   const navBtn = (off) => ({ width: 34, height: 34, borderRadius: 11, border: "1px solid rgba(255,255,255,0.14)", background: "rgba(255,255,255,0.06)", color: off ? "#5C6485" : "#D5DBF5", cursor: off ? "default" : "pointer", fontSize: 18, lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center" });
   const chipSt = (cor, clicavel) => ({ fontSize: 12, fontWeight: 700, padding: "4px 11px", borderRadius: 999, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", color: cor || "#D5DBF5", cursor: clicavel ? "pointer" : "default", fontFamily: "inherit", textTransform: "uppercase", letterSpacing: 0.3 });
   return (
@@ -3180,13 +3186,14 @@ function TabHero({ titulo, mesLabel, onLabelClick, destaque, pct = null, pctLabe
         )}
       </div>
       {chips && chips.length > 0 && (
-        <div style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
+        <div className={lateral ? "heroEsq" : undefined} style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
           {chips.map((c, i) => c.onClick
             ? <button key={i} type="button" className="tap" onClick={c.onClick} title={c.title} style={chipSt(c.cor, true)}>{c.t}</button>
             : <span key={i} title={c.title} style={chipSt(c.cor, false)}>{c.t}</span>)}
         </div>
       )}
-      {aposChips && <div style={{ position: "relative", marginTop: 12 }}>{aposChips}</div>}
+      {aposChips && <div className={lateral ? "heroEsq" : undefined} style={{ position: "relative", marginTop: 12 }}>{aposChips}</div>}
+      {lateral && <div className="heroLateral">{lateral}</div>}
       {pct !== null && (
         <div style={{ position: "relative", marginTop: 16 }}>
           <div style={{ height: 6, borderRadius: 3, background: "rgba(255,255,255,0.1)", overflow: "hidden" }}>
@@ -4050,7 +4057,7 @@ function FixosVariaveisCard({ custos, fixos, mes, mesLabel, hidden }) {
         <div style={{ color: C.muted, fontSize: 13, padding: "16px 0", textAlign: "center" }}>Sem custos lançados neste mês.</div>
       ) : (
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-          <BarraEmpilhada rosca espaco={14} dados={dados} corDe={corDe} hidden={hidden} totalLabel="Lançado (pago + a pagar)" nota={ativos.length > 0 ? "Fixos = os da sua lista de Fixos (por vínculo ou nome)." : "Cadastre seus Fixos para separar os compromissos do gasto livre."} />
+          <BarraEmpilhada rosca tamanho={300} espaco={14} dados={dados} corDe={corDe} hidden={hidden} totalLabel="Lançado (pago + a pagar)" nota={ativos.length > 0 ? "Fixos = os da sua lista de Fixos (por vínculo ou nome)." : "Cadastre seus Fixos para separar os compromissos do gasto livre."} />
         </div>
       )}
     </div>
@@ -5079,7 +5086,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
           {receitasComparativo.length === 0 ? (
             <div style={{ color: C.muted, fontSize: 13, padding: "16px 0", textAlign: "center" }}>Sem receitas lançadas neste mês.</div>
           ) : (
-            <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-start", gap: 16 }}>
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-evenly", gap: 16 }}>
               {receitasComparativo.map(r => {
                 const pct = r.Previsto > 0 ? Math.min(100, (r.Recebido / r.Previsto) * 100) : (r.Recebido > 0 ? 100 : 0);
                 const falta = r.Previsto - r.Recebido;
@@ -5132,7 +5139,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
 /*  Custos Mensais                                                     */
 /* ------------------------------------------------------------------ */
 
-function CardList({ rows, onRemove, onEdit, empty, render }) {
+function CardList({ rows, onRemove, onEdit, empty, render, cols }) {
   if (rows.length === 0) {
     return (
       <div style={{
@@ -5142,7 +5149,7 @@ function CardList({ rows, onRemove, onEdit, empty, render }) {
     );
   }
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <div className={cols ? "listaCols" : undefined} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {rows.map((row, i) => (
         <div key={row.id} className="tap in" onClick={() => onEdit && onEdit(row)} style={{
           display: "flex", alignItems: "center", gap: 10, background: C.card,
@@ -5154,7 +5161,7 @@ function CardList({ rows, onRemove, onEdit, empty, render }) {
           {render(row)}
           <button onClick={async (e) => { e.stopPropagation(); if (await confirmar("Remover este item?", { perigo: true, okLabel: "Remover" })) onRemove(row.id); }} title="Remover" style={{
             border: "none", background: "transparent", color: C.faint, cursor: "pointer",
-            padding: 4, display: "flex", alignItems: "center", flexShrink: 0, marginRight: 30
+            padding: 4, display: "flex", alignItems: "center", flexShrink: 0, marginRight: cols ? 0 : 30
           }}>
             <Trash2 size={16} />
           </button>
@@ -5168,7 +5175,7 @@ function CardList({ rows, onRemove, onEdit, empty, render }) {
 // descrição. Inside a status group they are gathered into one block (first-appearance
 // order) so the list can draw an outline around them. Single costs stay as they are.
 function agruparDivididos(items) {
-  const chave = (c) => `${(c.descricao || "").trim().toLowerCase()}|${c.mes}`;
+  const chave = (c) => `${(c.descricao || "").trim().toLowerCase()}|${c.mes}|${String(c.dataPagamento || c.vencimento || "").slice(0, 10)}`;
   const mapa = new Map();
   for (const c of items) {
     const k = chave(c);
@@ -5176,7 +5183,7 @@ function agruparDivididos(items) {
     mapa.get(k).push(c);
   }
   const somar = (l) => l.reduce((t, c) => t + Number(c.valorPago ?? c.valorPrevisto ?? 0), 0);
-  // Pagamento dividido de verdade = mesma descrição em fontes DIFERENTES. Mesma fonte repetida (ex.: várias corridas de Uber no Pix) fica em linhas separadas.
+  // Pagamento dividido de verdade = mesma descrição, MESMO DIA, em fontes DIFERENTES. Mesma fonte repetida (ex.: várias corridas de Uber no Pix) fica em linhas separadas.
   return [...mapa.entries()].flatMap(([k, lista]) => {
     const dividido = lista.length > 1 && new Set(lista.map(c => c.fonte)).size === lista.length;
     if (lista.length > 1 && !dividido) return lista.map(c => ({ key: `${k}|${c.id}`, itens: [c], dividido: false, total: somar([c]) }));
@@ -5310,6 +5317,7 @@ function PagarModal({ custo, outros = [], onClose, onConfirm, onEditarTudo }) {
 
 // Aba Calendário: mês grande; toque num dia abre o que aconteceu (ou vence) nele. Só leitura.
 const DIAS_SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+function IcoAnual(p) { return <IcoBase {...p}><path d="M4 20h16M7 20v-7M12 20V6M17 20v-10" /></IcoBase>; }
 function IcoAgenda(p) { return <IcoBase {...p}><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M8 3v4M16 3v4M3 10h18M8 15h.01M12 15h.01M16 15h.01" /></IcoBase>; }
 const horaDaTarefa = (d) => horaDeTexto(d.detalhes);
 
@@ -5363,7 +5371,90 @@ function DiaModal({ iso, ev, hidden, onClose }) {
   );
 }
 
-function CalendarioTab({ custos, receitas, demandas, jumpTarget, onConsumeJump }) {
+// Clima de onde a pessoa está (geolocalização do aparelho; sem permissão, Cuiabá). Só leitura: nada é gravado no Firebase.
+// Qualquer falha (sem internet, API fora do ar, permissão negada) apenas esconde o clima; o app segue normal.
+const CLIMA_FALLBACK = { lat: -15.601, lon: -56.097, nome: "Cuiabá" };
+const climaDe = (code) => {
+  if (code === 0) return { Ic: Sun, txt: "Céu limpo" };
+  if (code <= 2) return { Ic: CloudSun, txt: "Poucas nuvens" };
+  if (code === 3) return { Ic: Cloud, txt: "Nublado" };
+  if (code === 45 || code === 48) return { Ic: CloudFog, txt: "Neblina" };
+  if (code >= 51 && code <= 67) return { Ic: CloudRain, txt: "Chuva" };
+  if (code >= 71 && code <= 77) return { Ic: Snowflake, txt: "Frio intenso" };
+  if (code >= 80 && code <= 82) return { Ic: CloudRain, txt: "Pancadas de chuva" };
+  if (code >= 95) return { Ic: CloudLightning, txt: "Tempestade" };
+  return { Ic: Cloud, txt: "Nublado" };
+};
+function useClima() {
+  const [clima, setClima] = useState(() => {
+    try { const c = JSON.parse(localStorage.getItem("pt_clima") || "null"); if (c && Date.now() - c.t < 30 * 60 * 1000) return c.d; } catch (e) {}
+    return null;
+  });
+  useEffect(() => {
+    if (clima) return;
+    let vivo = true;
+    const buscar = async (pos) => {
+      try {
+        const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
+        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos.lat.toFixed(3)}&longitude=${pos.lon.toFixed(3)}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1`, { signal: ctl.signal });
+        clearTimeout(to);
+        const j = await r.json();
+        let nome = pos.nome || null;
+        if (!nome) {
+          try {
+            const g = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${pos.lat.toFixed(3)}&longitude=${pos.lon.toFixed(3)}&localityLanguage=pt`, { signal: ctl.signal })).json();
+            nome = g.city || g.locality || null;
+          } catch (e) {}
+        }
+        const d = { temp: Math.round(j.current.temperature_2m), code: j.current.weather_code, max: Math.round(j.daily.temperature_2m_max[0]), min: Math.round(j.daily.temperature_2m_min[0]), chuva: j.daily.precipitation_probability_max ? j.daily.precipitation_probability_max[0] : null, nome };
+        if (!vivo || !(d.temp === d.temp)) return;
+        try { localStorage.setItem("pt_clima", JSON.stringify({ t: Date.now(), d })); } catch (e) {}
+        setClima(d);
+      } catch (e) { /* sem clima: o card mostra só o dia */ }
+    };
+    if (typeof navigator !== "undefined" && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (p) => buscar({ lat: p.coords.latitude, lon: p.coords.longitude, nome: null }),
+        () => buscar(CLIMA_FALLBACK),
+        { timeout: 8000, maximumAge: 30 * 60 * 1000 }
+      );
+    } else buscar(CLIMA_FALLBACK);
+    return () => { vivo = false; };
+  }, []);
+  return clima;
+}
+const DIAS_SEMANA_LONGO = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+function HojeCard({ hoje, resumo }) {
+  const clima = useClima();
+  const [yy, mm, dd] = hoje.split("-").map(Number);
+  const dt = new Date(yy, mm - 1, dd);
+  const cl = clima ? climaDe(clima.code) : null;
+  return (
+    <div style={{ borderRadius: 16, padding: "14px 16px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)" }}>
+      <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 0.7, textTransform: "uppercase", color: "#4FE8BE" }}>Hoje</div>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 4 }}>
+        <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: 44, lineHeight: 1, letterSpacing: -1, color: "#F3F5FA" }}>{dd}</span>
+        <span style={{ fontSize: 13, color: "#B8C2E8", fontWeight: 600, lineHeight: 1.25 }}>{DIAS_SEMANA_LONGO[dt.getDay()]}<br />{MESES[mm - 1].toLowerCase()}</span>
+      </div>
+      {cl && (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.1)" }}>
+          <cl.Ic size={26} style={{ color: "#FFC53D", flexShrink: 0 }} />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+              <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 18, fontWeight: 700, color: "#F3F5FA" }}>{clima.temp}°</span>
+              <span style={{ fontSize: 11.5, color: "#8B93B5", fontFamily: "'IBM Plex Mono', monospace" }}>{clima.min}° / {clima.max}°</span>
+            </div>
+            <div style={{ fontSize: 11.5, color: "#8B93B5", lineHeight: 1.35 }}>{cl.txt}{clima.chuva != null && clima.chuva >= 20 ? (/chuva/i.test(cl.txt) ? ` · ${clima.chuva}%` : ` · chuva ${clima.chuva}%`) : ""}</div>
+            {clima.nome && <div style={{ fontSize: 11.5, color: "#8B93B5", lineHeight: 1.35, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{clima.nome}</div>}
+          </div>
+        </div>
+      )}
+      {resumo && <div style={{ fontSize: 12, color: "#D5DBF5", marginTop: cl ? 10 : 12, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{resumo}</div>}
+    </div>
+  );
+}
+
+function CalendarioTab({ custos, receitas, demandas, fixos = [], jumpTarget, onConsumeJump }) {
   const [mes, setMes] = useState(() => (jumpTarget && jumpTarget.mes) || currentMonth());
   const [dia, setDia] = useState(null);
   const [seletor, setSeletor] = useState(false);
@@ -5389,6 +5480,7 @@ function CalendarioTab({ custos, receitas, demandas, jumpTarget, onConsumeJump }
   let nPagos = 0, nPend = 0, nTar = 0, nRec = 0;
   for (let d = 1; d <= dias; d++) { const e = porDia[iso(d)]; if (e) { nPagos += e.pagos.length; nPend += e.pend.length; nTar += e.tarefas.length; nRec += e.rec.length; } }
   const total = nPagos + nPend + nTar + nRec;
+  const nFixosFaltam = mes === currentMonth() ? fixosPendentes(fixos, custos, mes).faltam.length : 0;
   // Texto do herói: o que pede atenção (nomes e datas; os números já estão nos chips).
   const linhasHero = (() => {
     const ev = [];
@@ -5403,7 +5495,12 @@ function CalendarioTab({ custos, receitas, demandas, jumpTarget, onConsumeJump }
     if (mes === currentMonth()) {
       const atr = ev.filter(x => x.iso < hoje), hj = ev.filter(x => x.iso === hoje), prox = ev.filter(x => x.iso > hoje);
       if (atr.length) out.push({ cor: "#FF8A76", r: "Atrasado", t: lista(atr) });
-      out.push({ cor: "#B8C2E8", r: "Hoje", t: hj.length ? lista(hj) : "nada marcado" });
+      out.hojeTxt = hj.length ? `${hj.length} ${hj.length === 1 ? "compromisso" : "compromissos"} hoje: ${lista(hj)}` : (() => {
+        const eh = porDia[hoje] || { pagos: [], rec: [] };
+        const np = eh.pagos.length, nr = eh.rec.length;
+        const partes = [np ? `${np} ${np === 1 ? "pago" : "pagos"}` : "", nr ? `${nr} ${nr === 1 ? "entrada" : "entradas"}` : ""].filter(Boolean);
+        return partes.length ? `Nada a vencer hoje · ${partes.join(" e ")} no dia.` : "Nada marcado para hoje.";
+      })();
       if (prox.length) out.push({ cor: "#FFC53D", r: "Próximo", t: `${dm(prox[0].iso)} · ${prox[0].nome}${prox.length > 1 ? ` (+${prox.length - 1})` : ""}` });
     } else if (ev.length) {
       out.push({ cor: "#B8C2E8", r: "Primeiro", t: `${dm(ev[0].iso)} · ${ev[0].nome}` });
@@ -5419,7 +5516,8 @@ function CalendarioTab({ custos, receitas, demandas, jumpTarget, onConsumeJump }
     <div>
       <TabHero titulo="Calendário" mesLabel={monthLabel(mes)} onLabelClick={() => setSeletor(true)}
         destaque={{ rotulo: "Eventos no mês", valor: String(total), sub: null }}
-        chips={[{ t: `${nPagos} ${nPagos === 1 ? "pago" : "pagos"}`, cor: "#B8C2E8" }, { t: `${nPend} a pagar`, cor: nPend > 0 ? "#FFC53D" : undefined }, { t: `${nRec} ${nRec === 1 ? "entrada" : "entradas"}`, cor: "#4FE8BE" }, { t: `${nTar} ${nTar === 1 ? "tarefa" : "tarefas"}` }]}
+        chips={[{ t: `${nPagos} ${nPagos === 1 ? "pago" : "pagos"}`, cor: "#B8C2E8" }, ...(nPend > 0 ? [{ t: `${nPend} a pagar`, cor: "#FFC53D" }] : nFixosFaltam > 0 ? [{ t: `${nFixosFaltam} ${nFixosFaltam === 1 ? "fixo" : "fixos"} a lançar`, cor: "#FFC53D" }] : nPagos > 0 ? [{ t: "tudo pago", cor: "#4FE8BE" }] : []), { t: `${nRec} ${nRec === 1 ? "entrada" : "entradas"}`, cor: "#4FE8BE" }, { t: `${nTar} ${nTar === 1 ? "tarefa" : "tarefas"}` }]}
+        lateral={mes === currentMonth() ? <HojeCard hoje={hoje} resumo={linhasHero.hojeTxt} /> : null}
         aposChips={linhasHero.length ? <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{linhasHero.map((l, i) => <div key={i} style={{ fontSize: 13.5, lineHeight: 1.4, color: "#D5DBF5" }}><span style={{ color: l.cor, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.5, fontSize: 11, marginRight: 10 }}>{l.r}</span>{l.t}</div>)}</div> : null}
         onPrev={() => setMes(shiftMonth(mes, -1))} onNext={() => setMes(shiftMonth(mes, 1))} />
       <div className="in" style={{ background: C.card, boxShadow: shadowSm, borderRadius: 16, padding: 20, marginBottom: 20 }}>
@@ -5707,7 +5805,6 @@ function CustosTab({ custos, onAdd, onRemove, onUpdate, jumpTarget, onConsumeJum
       cursor: "pointer", position: "relative", animationDelay: `${Math.min(i,6)*30}ms`
     }}>
       <div style={{ position: "absolute", left: 0, top: 10, bottom: 10, width: 3, borderRadius: 3, background: accent }} />
-      <Wallet size={16} color={C.faint} style={{ flexShrink: 0 }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 700, color: C.ink, fontSize: 15 }}>
           {c.descricao}
@@ -5824,11 +5921,11 @@ function CustosTab({ custos, onAdd, onRemove, onUpdate, jumpTarget, onConsumeJum
         <div className="in" style={{ background: C.card, boxShadow: shadowSm, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column" }}>
           <TituloCard Icone={IcoDonut} mb={10}>Por fonte de pagamento</TituloCard>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18, flexWrap: "wrap", flex: 1 }}>
-            <div style={{ width: 124, height: 124, flexShrink: 0, position: "relative" }}>
+            <div style={{ width: 170, height: 170, flexShrink: 0, position: "relative" }}>
               <DonutTotal total={Object.values(totals.porFonte).reduce((t, v) => t + v, 0)} />
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie stroke="none" data={Object.entries(totals.porFonte).map(([name,value])=>({name,value}))} dataKey="value" nameKey="name" innerRadius={36} outerRadius={58} paddingAngle={Object.keys(totals.porFonte).length > 1 ? 2 : 0}>
+                  <Pie stroke="none" data={Object.entries(totals.porFonte).map(([name,value])=>({name,value}))} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={Object.keys(totals.porFonte).length > 1 ? 2 : 0}>
                     {Object.keys(totals.porFonte).map((f) => <Cell key={f} fill={fonteColor(f)} />)}
                   </Pie>
                   <Tooltip separator=": " formatter={(v) => fmtBRL(v)} contentStyle={{ borderRadius: 10, border: "none", background: C.card, boxShadow: shadowMd, fontSize: 12, color: C.ink }} itemStyle={{ color: C.ink }} labelStyle={{ color: C.muted }} />
@@ -5878,7 +5975,7 @@ function CustosTab({ custos, onAdd, onRemove, onUpdate, jumpTarget, onConsumeJum
                   </div>
                   <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: C.pageMuted }}>{totalGrupo > 0.005 || g.items.length === 0 ? fmtBRL(totalGrupo) : "sem valor"}</span>
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <div className="listaCols" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {g.blocos.map((b, bi) => {
                     const linhas = b.itens.map((c, i) => renderLinhaCusto(c, bi + i, accent, b.dividido));
                     if (!b.dividido) return linhas;
@@ -6200,11 +6297,11 @@ function ReceitasTab({ receitas, onAdd, onRemove, onUpdate, inicioContagem, jump
             <div className="in" style={{ background: C.card, boxShadow: shadowSm, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column" }}>
               <TituloCard Icone={IcoAlvo} mb={10}>Por conta de destino</TituloCard>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18, flexWrap: "wrap", flex: 1 }}>
-                <div style={{ width: 124, height: 124, flexShrink: 0, position: "relative" }}>
+                <div style={{ width: 170, height: 170, flexShrink: 0, position: "relative" }}>
                   <DonutTotal total={porConta.reduce((t, [, v]) => t + v, 0)} />
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie stroke="none" data={porConta.map(([name, value]) => ({ name, value }))} dataKey="value" nameKey="name" innerRadius={36} outerRadius={58} paddingAngle={porConta.length > 1 ? 2 : 0}>
+                      <Pie stroke="none" data={porConta.map(([name, value]) => ({ name, value }))} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={porConta.length > 1 ? 2 : 0}>
                         {porConta.map(([f]) => <Cell key={f} fill={fonteColorIn(f)} />)}
                       </Pie>
                       <Tooltip separator=": " formatter={(v) => fmtBRL(v)} contentStyle={{ borderRadius: 10, border: "none", background: C.card, boxShadow: shadowMd, fontSize: 12, color: C.ink }} itemStyle={{ color: C.ink }} labelStyle={{ color: C.muted }} />
@@ -6245,7 +6342,7 @@ function ReceitasTab({ receitas, onAdd, onRemove, onUpdate, inicioContagem, jump
                   {fmtBRL(g.items.reduce((s, r) => s + Number(r.valorRecebido ?? r.valorPrevisto ?? 0), 0))}
                 </span>
               </div>
-              <CardList empty="" rows={g.items} onRemove={onRemove} onEdit={openEdit} render={renderLinhaReceita} />
+              <CardList cols empty="" rows={g.items} onRemove={onRemove} onEdit={openEdit} render={renderLinhaReceita} />
             </div>
           ))}
         </div>
@@ -6294,7 +6391,7 @@ function ReceitasTab({ receitas, onAdd, onRemove, onUpdate, inicioContagem, jump
 /*  Resumo Anual                                                       */
 /* ------------------------------------------------------------------ */
 
-function MonthCard({ nome, pago, saldo, status, pctLiquidado, temDados, atual, foraContagem, onClick }) {
+function MonthCard({ nome, pago, saldo, status, pctLiquidado, temDados, atual, foraContagem, fixosFaltam = 0, onClick }) {
   const quitado = status === "Em dia";
   return (
     <div className="tap" onClick={temDados ? onClick : undefined} style={{
@@ -6313,8 +6410,8 @@ function MonthCard({ nome, pago, saldo, status, pctLiquidado, temDados, atual, f
         <>
           <ProgressBar pct={quitado ? 100 : pctLiquidado} height={6} />
           <div style={{ fontSize: 10.5, color: C.faint, marginTop: 5, whiteSpace: "nowrap" }}>{fmtBRL(pago)} pago</div>
-          <div style={{ fontSize: 10.5, fontWeight: 700, marginTop: 3, whiteSpace: "nowrap", color: quitado ? C.emerald : C.faint }}>
-            {quitado ? "quitado" : `${pctLiquidado.toFixed(0)}% previsto quitado`}
+          <div style={{ fontSize: 10.5, fontWeight: 700, marginTop: 3, whiteSpace: "nowrap", color: quitado ? (fixosFaltam > 0 ? C.amber : C.emerald) : C.faint }}>
+            {quitado ? (fixosFaltam > 0 ? `${fixosFaltam} ${fixosFaltam === 1 ? "fixo" : "fixos"} a lançar` : "quitado") : `${pctLiquidado.toFixed(0)}% previsto quitado`}
           </div>
           <div style={{ marginTop: 9 }}>
             <div style={{ fontSize: 10.5, color: C.muted, fontWeight: 600 }}>Saldo</div>
@@ -6334,7 +6431,7 @@ function MonthCard({ nome, pago, saldo, status, pctLiquidado, temDados, atual, f
   );
 }
 
-function ResumoTab({ custos, receitas, inicioContagem, onChangeInicio }) {
+function ResumoTab({ custos, receitas, fixos, inicioContagem, onChangeInicio }) {
   const anos = useMemo(() => {
     const s = new Set([...custos, ...receitas].map(x => x.ano).filter(Boolean));
     s.add(new Date().getFullYear());
@@ -6475,7 +6572,7 @@ function ResumoTab({ custos, receitas, inicioContagem, onChangeInicio }) {
         {rows.map((r, i) => r.temDados || r.mesKey === currentMonth() ? (
           <MonthCard key={r.mes} nome={r.mes} pago={r.totalPagoCusto} saldo={r.saldo} status={r.status}
             pctLiquidado={r.pctLiquidado} temDados={r.temDados} atual={r.mesKey === currentMonth()}
-            foraContagem={i < inicioIdx} onClick={() => setMesDetalhe(r)} />
+            foraContagem={i < inicioIdx} fixosFaltam={r.mesKey === currentMonth() ? fixosPendentes(fixos || [], custos, r.mesKey).faltam.length : 0} onClick={() => setMesDetalhe(r)} />
         ) : null)}
       </div>
       {vazios.length > 0 && (
@@ -6751,7 +6848,7 @@ function DemandasTab({ demandas, onAdd, onRemove, onUpdate, onStatusChange, jump
                         <div style={{ fontWeight: 700, color: C.ink, fontSize: 14.5, marginBottom: 3, flex: 1, minWidth: 0 }}>{tituloBonito(d.nome)}</div>
                         <button onClick={async (e) => { e.stopPropagation(); if (await confirmar("Remover esta demanda?", { perigo: true, okLabel: "Remover" })) onRemove(d.id); }} title="Remover" style={{
                           border: "none", background: "transparent", color: C.faint, cursor: "pointer",
-                          padding: 2, display: "flex", alignItems: "center", flexShrink: 0, marginRight: 24
+                          padding: 2, display: "flex", alignItems: "center", flexShrink: 0, marginRight: 0
                         }}>
                           <Trash2 size={16} />
                         </button>
