@@ -794,7 +794,7 @@ function useMesCorrenteAuto(setMes) {
   }, []);
 }
 
-function Modal({ title, onClose, children, footer, headerExtra, alto = false, bottomInset = 0 }) {
+function Modal({ title, onClose, children, footer, headerExtra, alto = false, bottomInset = 0, maxAltura = 0 }) {
   // Enquanto há janela aberta, o "+" rápido some (a ponta dele aparecia na borda da janela).
   useEffect(() => {
     document.body.classList.add("modal-aberto");
@@ -809,7 +809,7 @@ function Modal({ title, onClose, children, footer, headerExtra, alto = false, bo
       <div
         onClick={e => e.stopPropagation()}
         style={{
-          background: C.card, width: "100%", maxWidth: "min(96vw, 1040px)", maxHeight: bottomInset > 0 ? `calc(100vh - ${bottomInset}px - 24px)` : (alto ? "calc(100vh - 20px)" : "90vh"), minHeight: alto ? "88vh" : undefined,
+          background: C.card, width: "100%", maxWidth: "min(96vw, 1040px)", maxHeight: maxAltura > 0 ? `${maxAltura}px` : bottomInset > 0 ? `calc(100vh - ${bottomInset}px - 24px)` : (alto ? "calc(100vh - 20px)" : "90vh"), minHeight: alto ? "88vh" : undefined,
           borderRadius: 24, overflow: "hidden", display: "flex", flexDirection: "column",
           boxShadow: "0 -8px 30px #0004", animation: "slideUp .25s ease-out"
         }}
@@ -882,7 +882,7 @@ function StatRow({ stats }) {
           }}>
             {s.icon}{s.label}
           </div>
-          <div style={{
+          <div className="kpiVal" style={{
             fontFamily: "'IBM Plex Mono', monospace", fontSize: 17, fontWeight: 700,
             color: colors[s.tone || "ink"], fontVariantNumeric: "tabular-nums", letterSpacing: -0.3,
             whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"
@@ -1690,9 +1690,10 @@ export default function App() {
         @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-thumb { background: ${C.border}; border-radius: 4px; }
-        @media (min-width: 761px) { .heroEsq { max-width: calc(100% - 240px); } }
-        .heroLateral { position: absolute; right: 22px; top: 64px; width: 214px; }
-        @media (max-width: 760px) { .heroLateral { position: relative; right: auto; top: auto; width: auto; margin-top: 14px; } }
+        @media (min-width: 761px) { .heroEsq { max-width: calc(100% - clamp(214px, 33%, 300px) - 16px); } }
+        .heroLateral { position: absolute; right: 22px; top: 68px; bottom: 20px; width: clamp(214px, 33%, 300px); display: flex; flex-direction: column; }
+        .heroLateral > * { flex: 1; }
+        @media (max-width: 760px) { .heroLateral { position: relative; right: auto; top: auto; bottom: auto; width: auto; margin-top: 14px; display: block; } }
         button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid ${C.emerald}; outline-offset: 1px; }
         .tap { transition: transform .15s cubic-bezier(.34,1.56,.64,1), box-shadow .15s ease, filter .15s ease; }
         @media (hover: hover) and (pointer: fine) {
@@ -1706,6 +1707,22 @@ export default function App() {
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .in { animation: fadeInUp .4s cubic-bezier(.22,1,.36,1) backwards; }
         @media (max-width: 440px) { .rapido-txt { display: none; } }
+        .pdBtns { display: contents; }
+        .hdCurto { display: none; }
+        @media (max-width: 520px) {
+          .pdRow { flex-wrap: wrap; row-gap: 8px; }
+          .pdBtns { display: flex; gap: 8px; flex-basis: 100%; padding-left: 58px; }
+          .kpiVal { font-size: 12.5px !important; letter-spacing: -0.6px !important; }
+          .recEspVal { font-size: 8.5px !important; letter-spacing: -0.3px !important; }
+        }
+        @media (max-width: 560px) {
+          .projVal { text-align: left !important; }
+          .tilesAn > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+          #pt-analises { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+          #pt-analises::-webkit-scrollbar { display: none; }
+          #pt-analises > * { flex-shrink: 0; white-space: nowrap; }
+        }
+        @media (max-width: 460px) { .hdFull { display: none; } .hdCurto { display: inline; } }
         .gridMeses { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); }
         @media (min-width: 680px) { .gridMeses { grid-template-columns: repeat(4, 1fr); } }
         .grid2 { display: grid; grid-template-columns: 1fr; gap: 20px; }
@@ -1741,7 +1758,7 @@ export default function App() {
               <span style={{ width: 10, height: 10, borderRadius: 5, background: "linear-gradient(135deg, #00E0A8, #9AA5D1)", flexShrink: 0 }} />
               <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: 1.3, whiteSpace: "nowrap", flexShrink: 0, textTransform: "uppercase", background: `linear-gradient(90deg, ${C.emerald}, ${C.lavender})`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", WebkitTextFillColor: "transparent" }}>Pauta Tutti</span>
             </div>
-            <span style={{ paddingLeft: 20, fontSize: 12, color: C.muted, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{diaSemanaCap} · {hojeLabel}</span>
+            <span style={{ paddingLeft: 20, fontSize: 12, color: C.muted, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><span className="hdFull">{diaSemanaCap} · {hojeLabel}</span><span className="hdCurto">{diaSemanaCap.slice(0, 3)} · {hojeLabel.replace(/ de (\S{3})\S*/, " de $1")}</span></span>
           </div>
           <div style={{ position: "relative" }}>{botoesApp(true)}</div>
         </header>
@@ -2548,7 +2565,7 @@ function SaidasMesCard({ serie, mesLabel, entrada = false }) {
   const dado = (t) => <strong style={{ color: C.ink }}>{t}</strong>;
   return (
     <div className="in" style={{ background: C.card, boxShadow: shadowSm, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px 8px", flexWrap: "wrap", marginBottom: 6 }}>
         <TituloCard Icone={IcoLinha} mb={0}>{T.titulo}</TituloCard>
         <span style={{ display: "flex", gap: 10, fontSize: 11, color: C.muted, fontWeight: 600, flexWrap: "wrap" }}>
           <span style={{ display: "flex", alignItems: "center", gap: 4 }}><span style={{ width: 10, height: 3, borderRadius: 2, background: cor }} />{T.feito}</span>
@@ -3143,7 +3160,7 @@ function TooltipPT({ active, payload, label }) {
 // Números-chave no topo de cada aba das Análises.
 function TilesAnalise({ itens, hidden }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginBottom: 14 }}>
+    <div className="tilesAn" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginBottom: 14 }}>
       {itens.map(t => (
         <div key={t.rotulo} style={{ background: C.card, boxShadow: shadowSm, borderRadius: 16, padding: "14px 16px", minWidth: 0 }}>
           <div style={{ fontSize: 10.5, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: 0.5 }}>{t.rotulo}</div>
@@ -3175,7 +3192,7 @@ function TabHero({ titulo, mesLabel, onLabelClick, destaque, pct = null, pctLabe
             <>
               <div style={{ fontSize: 11.5, color: "#8B93B5", fontWeight: 600, marginTop: 12 }}>{destaque.rotulo}</div>
               <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "clamp(30px, 8vw, 40px)", letterSpacing: -1, lineHeight: 1.05, color: destaque.cor || "#F3F5FA", fontVariantNumeric: "tabular-nums", marginTop: 2 }}>{destaque.valor}</div>
-              {destaque.sub && <div style={{ fontSize: 12, color: "#8B93B5", marginTop: 6 }}>{destaque.sub}</div>}
+              {destaque.sub && <div style={{ fontSize: 12, color: "#8B93B5", marginTop: 6 }}>{typeof destaque.sub === "string" && destaque.sub.includes(" · ") && !destaque.sub.includes("\n") ? destaque.sub.split(" · ").map((parte, i) => <React.Fragment key={i}>{i > 0 && " · "}<span style={parte.length <= 34 ? { display: "inline-block", whiteSpace: "nowrap" } : undefined}>{parte}</span></React.Fragment>) : destaque.sub}</div>}
             </>
           )}
         </div>
@@ -3294,6 +3311,7 @@ function ReguaDias({ dias }) {
           <div style={{ fontSize: 9, fontWeight: 700, color: "#8B93B5", letterSpacing: 0.3 }}>{d.dow}</div>
           <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, fontWeight: 700, color: d.hoje ? "#4FE8BE" : "#D5DBF5", lineHeight: 1.3 }}>{d.dia}</div>
           <div style={{ height: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            {d.atr > 0 && <span title="Atrasada(s) recente(s)" style={{ width: d.atr > 1 ? 12 : 7, height: 7, borderRadius: 4, background: "#FF8A76", marginRight: d.n > 0 ? 3 : 0 }} />}
             {d.n > 0 && <span style={{ width: d.n > 1 ? 12 : 7, height: 7, borderRadius: 4, background: "#FFC53D" }} />}
           </div>
         </div>
@@ -3370,6 +3388,7 @@ function ProximosDiasCard({ itens, onOpenItem, onAcao, onSecundaria = null, hidd
             )}
             <SwipeRow onAcionar={fase(2) && onAcao ? () => onAcao(it) : null} rotulo={it.tipo === "Fixo" ? "Lançar" : it.tipo === "Custo" ? "Pagar" : "Concluir"} onClick={() => onOpenItem && onOpenItem(it)}
               borderBottom={i < vis.length - 1 ? `1px solid ${C.border}` : "none"}>
+              <div className="pdRow" style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 0 }}>
               <div style={{ width: 46, flexShrink: 0, textAlign: "center", borderRadius: 10, background: C.border, padding: "5px 0" }}>
                 <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 15, fontWeight: 700, color: C.ink, lineHeight: 1.1 }}>{String(it.data).slice(8, 10)}</div>
                 <div style={{ fontSize: 9.5, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: 0.4 }}>{MESES_ABR[Number(String(it.data).slice(5, 7)) - 1]}</div>
@@ -3381,6 +3400,7 @@ function ProximosDiasCard({ itens, onOpenItem, onAcao, onSecundaria = null, hidd
                 </div>
               </div>
               {it.valor ? <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: C.muted, flexShrink: 0, minWidth: 74, textAlign: "right" }}>{hidden ? "•••" : fmtBRL(it.valor)}</span> : (it.tipo === "Fixo" || (it.tipo === "Custo" && it.valor === 0)) ? <span style={{ fontSize: 11, color: C.faint, flexShrink: 0, minWidth: 74, textAlign: "right" }}>sem valor</span> : <span style={{ flexShrink: 0, minWidth: 74 }} />}
+              <div className="pdBtns">
               {onAcao && (
                 <button type="button" onClick={(e) => { e.stopPropagation(); onAcao(it); }}
                   style={{ flexShrink: 0, width: 74, height: 28, borderRadius: 14, border: `1px solid ${grupoUnico ? C.border : C.emerald}`, background: grupoUnico ? "transparent" : C.emeraldSoft, color: grupoUnico ? C.inkSoft : C.emerald, cursor: "pointer", fontSize: 11.5, fontWeight: 700, padding: 0 }}>
@@ -3393,6 +3413,8 @@ function ProximosDiasCard({ itens, onOpenItem, onAcao, onSecundaria = null, hidd
                   {it.tipo === "Fixo" ? "Dispensar" : "Excluir"}
                 </button>
               ) : <span style={{ flexShrink: 0, width: 76 }} />)}
+              </div>
+              </div>
             </SwipeRow>
             </React.Fragment>
           ))}
@@ -3696,19 +3718,30 @@ function BuscaGlobalModal({ custos, receitas, demandas, fixos = [], compromissos
   const [q, setQ] = useState("");
   // Teclado aberto: a janela termina acima dele (o iPad não encolhe a página, só a área visível).
   const [tec, setTec] = useState(0);
+  const [vh, setVh] = useState(0);
   useEffect(() => {
     const vv = typeof window !== "undefined" ? window.visualViewport : null;
     if (!vv) return undefined;
-    const f = () => setTec(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+    const f = () => { setTec(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))); setVh(Math.round(vv.height)); };
     f(); vv.addEventListener("resize", f); vv.addEventListener("scroll", f);
     return () => { vv.removeEventListener("resize", f); vv.removeEventListener("scroll", f); };
   }, []);
+  const [recentes, setRecentes] = useState(() => { try { const r = JSON.parse(localStorage.getItem("pt_buscas") || "[]"); return Array.isArray(r) ? r.slice(0, 6) : []; } catch (e) { return []; } });
+  const guardar = () => {
+    const t = q.trim(); if (t.length < 2) return;
+    const novo = [t, ...recentes.filter(x => normDesc(x) !== normDesc(t))].slice(0, 6);
+    setRecentes(novo); try { localStorage.setItem("pt_buscas", JSON.stringify(novo)); } catch (e) {}
+  };
+  const escolher = (...a) => { guardar(); onPick(...a); };
+  const anoAtual = todayISO().slice(0, 4);
+  const diaCurto = (iso) => { const t = String(iso || ""); if (t.length < 10) return ""; return `${t.slice(8, 10)}/${t.slice(5, 7)}${t.slice(0, 4) !== anoAtual ? `/${t.slice(2, 4)}` : ""}`; };
   const termos = normDesc(q).split(/\s+/).filter(Boolean);
   const casa = (...campos) => { const t = normDesc(campos.filter(Boolean).join(" ")); return termos.every(x => t.includes(x)); };
   const m = (v) => hidden ? "R$ •••••" : fmtBRL(v);
   const res = useMemo(() => {
     if (termos.length === 0) return null;
-    const porMesDesc = (x, y) => String(y.mes || y.prazo || "").localeCompare(String(x.mes || x.prazo || ""));
+    const chave = (x) => String(x.dataPagamento || x.dataRecebimento || x.vencimento || x.prazo || x.mes || "");
+    const porMesDesc = (x, y) => chave(y).localeCompare(chave(x));
     const c = custos.filter(x => casa(x.descricao, x.fonte, x.obs)).sort(porMesDesc);
     const r = receitas.filter(x => casa(x.descricao, x.contaDestino, x.categoria, x.obs)).sort(porMesDesc);
     const d = demandas.filter(x => casa(x.nome, x.obs, x.descricao)).sort(porMesDesc);
@@ -3718,9 +3751,9 @@ function BuscaGlobalModal({ custos, receitas, demandas, fixos = [], compromissos
   }, [q, custos, receitas, demandas, fixos, compromissos]);
   const [todos, setTodos] = useState({ c: false, r: false, d: false, f: false, k: false });
   const MAX = 8;
-  const grupo = (k, titulo, Icone, lista, linha) => lista.length === 0 ? null : (
+  const grupo = (k, titulo, Icone, lista, linha, soma = null, suf = "") => lista.length === 0 ? null : (
     <div key={k} style={{ marginBottom: 20 }}>
-      <TituloCard Icone={Icone} direita={`${lista.length}`} mb={8}>{titulo}</TituloCard>
+      <TituloCard Icone={Icone} direita={soma != null && soma > 0.005 ? `${lista.length} · ${m(soma)}${suf}` : `${lista.length}`} mb={8}>{titulo}</TituloCard>
       {(todos[k] ? lista : lista.slice(0, MAX)).map(linha)}
       {lista.length > MAX && !todos[k] && (
         <button type="button" className="tap" onClick={() => setTodos(t => ({ ...t, [k]: true }))} style={{ marginTop: 10, border: `1px solid ${C.border}`, background: C.page, color: C.muted, borderRadius: 999, padding: "8px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Ver mais {lista.length - MAX}</button>
@@ -3733,41 +3766,50 @@ function BuscaGlobalModal({ custos, receitas, demandas, fixos = [], compromissos
   const val = { fontFamily: "'IBM Plex Mono', monospace", fontSize: 12.5, color: C.ink, flexShrink: 0 };
   const vazio = res && res.c.length + res.r.length + res.d.length + res.f.length + res.k.length === 0;
   return (
-    <Modal title="Buscar" onClose={onClose} bottomInset={tec > 80 ? tec : 0}>
-      <div style={{ position: "relative", marginBottom: 18 }}>
+    <Modal title="Buscar" onClose={onClose} bottomInset={tec > 80 ? tec : 0} maxAltura={tec > 80 && vh > 240 ? vh - 24 : 0}>
+      <div style={{ position: "sticky", top: 0, zIndex: 3, background: C.card, paddingBottom: 12, marginBottom: 6 }}>
         <input autoFocus value={q} onChange={e => { setQ(e.target.value); setTodos({ c: false, r: false, d: false, f: false, k: false }); }} placeholder="Custo, receita ou tarefa…" aria-label="Buscar"
           style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${C.border}`, background: C.page, color: C.ink, borderRadius: 14, padding: "14px 16px", fontSize: 16, outline: "none" }} />
+        {res && !vazio && <div style={{ fontSize: 11.5, color: C.faint, marginTop: 8 }}>{res.c.length + res.r.length + res.d.length + res.f.length + res.k.length} resultados</div>}
       </div>
+      {!res && recentes.length > 0 && (
+        <div style={{ marginBottom: 14 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.5, textTransform: "uppercase", color: C.faint, marginBottom: 8 }}>Buscas recentes</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {recentes.map(t => <button key={t} type="button" className="tap" onClick={() => { setQ(t); setTodos({ c: false, r: false, d: false, f: false, k: false }); }} style={{ border: `1px solid ${C.border}`, background: C.page, color: C.ink, borderRadius: 999, padding: "7px 13px", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>{t}</button>)}
+          </div>
+        </div>
+      )}
       {!res && <EstadoVazio card={false} compacto Icone={IcoLupa} titulo="Busque pelo nome" texto="Ex.: Unimed, Gibson, aluguel, ensaio. Também acha pela fonte (Cartão, PIX…). No PC: / ou Ctrl+K." />}
       {vazio && <EstadoVazio card={false} compacto Icone={IcoLupa} titulo="Nada encontrado" texto="Tente só o começo do nome, sem acento." />}
       {res && !vazio && (
         <div style={{ paddingBottom: 24 }}>
           {grupo("c", "Custos", Wallet, res.c, x => (
-            <button key={x.id} type="button" className="tap" style={rowSt} onClick={() => onPick("custos", x.id)}>
-              <div style={{ minWidth: 0 }}><div style={nome}>{tituloBonito(x.descricao)}</div><div style={sub}>{mesCurto(x.mes)} · {statusEfetivo(x)}{x.fonte ? ` · ${x.fonte}` : ""}</div></div>
+            <button key={x.id} type="button" className="tap" style={rowSt} onClick={() => escolher("custos", x.id)}>
+              <div style={{ minWidth: 0 }}><div style={nome}>{tituloBonito(x.descricao)}</div><div style={sub}>{diaCurto(x.dataPagamento || x.vencimento) || mesCurto(x.mes)} · {statusEfetivo(x)}{x.fonte ? ` · ${x.fonte}` : ""}</div></div>
               <div style={val}>{m(Number(x.valorPago ?? x.valorPrevisto ?? 0))}</div>
             </button>
-          ))}
+          ), res.c.reduce((t, x) => t + Number(x.valorPago || 0), 0), " pago")}
           {grupo("r", "Receitas", PiggyBank, res.r, x => (
-            <button key={x.id} type="button" className="tap" style={rowSt} onClick={() => onPick("receitas", x.id)}>
-              <div style={{ minWidth: 0 }}><div style={nome}>{tituloBonito(x.descricao)}</div><div style={sub}>{mesCurto(x.mes)} · {x.status}{x.contaDestino ? ` · ${x.contaDestino}` : ""}</div></div>
+            <button key={x.id} type="button" className="tap" style={rowSt} onClick={() => escolher("receitas", x.id)}>
+              <div style={{ minWidth: 0 }}><div style={nome}>{tituloBonito(x.descricao)}</div><div style={sub}>{diaCurto(x.dataRecebimento) || mesCurto(x.mes)} · {x.status}{x.contaDestino ? ` · ${x.contaDestino}` : ""}</div></div>
               <div style={val}>{m(Number(x.valorRecebido ?? x.valorPrevisto ?? 0))}</div>
             </button>
-          ))}
+          ), res.r.reduce((t, x) => t + Number(x.valorRecebido || 0), 0), " recebido")}
           {grupo("f", "Fixos", Calendar, res.f, x => (
-            <button key={x.id} type="button" className="tap" style={rowSt} onClick={() => onPick("custos", null, { abrirFixos: true })}>
+            <button key={x.id} type="button" className="tap" style={rowSt} onClick={() => escolher("custos", null, { abrirFixos: true })}>
               <div style={{ minWidth: 0 }}><div style={nome}>{tituloBonito(x.descricao)}</div><div style={sub}>{x.dia ? `dia ${x.dia}` : "sem dia"}{x.fonte ? ` · ${x.fonte}` : ""}{x.ativo === false ? " · inativo" : ""}</div></div>
               <div style={val}>{Number(x.valor) > 0 ? m(Number(x.valor)) : "sem valor"}</div>
             </button>
           ))}
           {grupo("k", "Compromissos", IcoAlvo, res.k, x => (
-            <button key={x.id} type="button" className="tap" style={rowSt} onClick={() => onPick("dashboard", null, { analise: "compromissos" })}>
+            <button key={x.id} type="button" className="tap" style={rowSt} onClick={() => escolher("dashboard", null, { analise: "compromissos" })}>
               <div style={{ minWidth: 0 }}><div style={nome}>{tituloBonito(x.descricao)}</div><div style={sub}>{x.tipo === "parcelamento" ? `Parcela · ${x.total} no total` : x.tipo === "limite" ? "Limite do mês" : "Meta"}</div></div>
               <div style={val}>{m(Number(x.tipo === "meta" ? x.alvo : x.valor) || 0)}</div>
             </button>
           ))}
           {grupo("d", "Tarefas", ClipboardList, res.d, x => (
-            <button key={x.id} type="button" className="tap" style={rowSt} onClick={() => onPick("demandas", x.id)}>
+            <button key={x.id} type="button" className="tap" style={rowSt} onClick={() => escolher("demandas", x.id)}>
               <div style={{ minWidth: 0 }}><div style={nome}>{tituloBonito(x.nome)}</div><div style={sub}>{x.prazo ? fmtDate(x.prazo) : "sem prazo"} · {x.status}</div></div>
             </button>
           ))}
@@ -4002,8 +4044,8 @@ function CalendarioMesCard({ custos, mes, mesLabel, hidden, onAbrir = null }) {
   const iso = (d) => `${mes}-${String(d).padStart(2, "0")}`;
   return (
     <div className="in" style={{ background: C.card, boxShadow: shadowSm, borderRadius: 16, padding: 20, display: "flex", flexDirection: "column" }}>
-      <TituloCard Icone={Calendar} direita={mesLabel} mb={18}>Calendário do mês</TituloCard>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 8 }}>
+      <TituloCard Icone={Calendar} direita={mesLabel} mb={24}>Calendário do mês</TituloCard>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gridTemplateRows: `auto repeat(${Math.ceil(cel.length / 7)}, minmax(38px, 1fr))`, gap: 8, flex: 1 }}>
         {["D", "S", "T", "Q", "Q", "S", "S"].map((l, i) => <div key={i} style={{ textAlign: "center", fontSize: 10, fontWeight: 700, color: C.faint, letterSpacing: 0.4 }}>{l}</div>)}
         {cel.map((d, i) => {
           if (d === null) return <div key={`v${i}`} />;
@@ -4014,7 +4056,7 @@ function CalendarioMesCard({ custos, mes, mesLabel, hidden, onAbrir = null }) {
           const fundo = pago > 0 ? `rgba(154,165,209,${(0.16 + 0.5 * Math.sqrt(pago / (maxPago || 1))).toFixed(2)})` : C.border;
           const dica = hidden ? `Dia ${d}` : `Dia ${d}${pago > 0 ? ` · pago ${fmtBRL(pago)}` : ""}${pend ? ` · ${pend.length} a pagar` : ""}`;
           return (
-            <div key={d} title={dica} style={{ position: "relative", height: 38, borderRadius: 10, background: fundo, border: borda, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: pago > 0 ? C.ink : C.muted }}>
+            <div key={d} title={dica} style={{ position: "relative", minHeight: 38, borderRadius: 10, background: fundo, border: borda, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: pago > 0 ? C.ink : C.muted }}>
               {d}
               {iso(d) === hoje && <span style={{ position: "absolute", bottom: 4, left: "50%", marginLeft: -2, width: 4, height: 4, borderRadius: 2, background: C.emerald }} />}
             </div>
@@ -4026,12 +4068,12 @@ function CalendarioMesCard({ custos, mes, mesLabel, hidden, onAbrir = null }) {
         <span style={{ display: "flex", alignItems: "center", gap: 5 }}><span style={{ width: 11, height: 11, borderRadius: 3, border: "1.5px dashed #FFC53D", boxSizing: "border-box" }} />a pagar</span>
         <span style={{ display: "flex", alignItems: "center", gap: 5 }}><span style={{ width: 11, height: 11, borderRadius: 3, border: "1.5px solid #FF8A76", boxSizing: "border-box" }} />atrasado</span>
       </div>
-      {onAbrir && (
-        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
-          <button type="button" className="tap" onClick={onAbrir} style={{ border: "none", background: "transparent", color: C.emerald, fontSize: 11, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", cursor: "pointer", padding: "6px 0" }}>Abrir calendário ›</button>
+      {(onAbrir || diaMax !== null) && (
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "4px 12px", marginTop: 18 }}>
+          <div style={{ fontSize: 12, color: C.muted }}>{diaMax !== null ? <>Dia mais pesado: <strong style={{ color: C.ink }}>{String(diaMax).padStart(2, "0")}/{mes.slice(5, 7)}</strong>{hidden ? "" : <> · <span style={{ fontFamily: "'IBM Plex Mono', monospace" }}>{fmtBRL(maxPago)}</span></>}</> : null}</div>
+          {onAbrir && <button type="button" className="tap" onClick={onAbrir} style={{ border: "none", background: "transparent", color: C.emerald, fontSize: 11, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", cursor: "pointer", padding: "6px 0" }}>Abrir calendário ›</button>}
         </div>
       )}
-      {diaMax !== null && <div style={{ fontSize: 12, color: C.muted, marginTop: 16 }}>Dia mais pesado: <strong style={{ color: C.ink }}>{String(diaMax).padStart(2, "0")}/{mes.slice(5, 7)}</strong>{hidden ? "" : <> · <span style={{ fontFamily: "'IBM Plex Mono', monospace" }}>{fmtBRL(maxPago)}</span></>}</div>}
     </div>
   );
 }
@@ -4330,6 +4372,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
   const setHidden = (fn) => setHiddenRaw(h => { const v = typeof fn === "function" ? fn(h) : fn; valoresOcultos = v; return v; });
   const [saldoAberto, setSaldoAberto] = useState(false);
   const [analise, setAnalise] = useState(() => (jumpTarget && jumpTarget.analise) || "evolucao");
+  useEffect(() => { try { const p = document.getElementById("pt-analises"); const el = p && p.querySelector('[aria-selected="true"]'); if (p && el && p.scrollWidth > p.clientWidth) p.scrollLeft = Math.max(0, el.offsetLeft - 40); } catch (e) { /* sem rolagem */ } }, [analise]);
   useEffect(() => {
     if (!jumpTarget) return;
     onConsumeJump();
@@ -4821,7 +4864,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
             <TituloCard Icone={TrendingUp} mb={0}>Projeção de fechamento</TituloCard>
             <div style={{ fontSize: 11.5, color: C.faint, marginTop: 5 }}>{mesLabel} · {projQuitado ? "Tudo o que foi lançado já foi pago e recebido" : projEstimada ? ((fixosEst > 0 || receitasEstTotal > 0) ? "Estimativa: o previsto mais fixos e receitas habituais ainda não lançados" : "Estimativa: o previsto, com custos sem valor estimados pelo último pago") : "Se tudo o que está previsto for pago e recebido"}</div>
           </div>
-          <div style={{ textAlign: "right" }}>
+          <div className="projVal" style={{ textAlign: "right" }}>
             <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 24, fontWeight: 700, color: saldoEstimado < 0 ? C.coral : C.emerald }}>
               {hidden ? "R$ •••••" : fmtBRL(saldoEstimado)}
             </div>
@@ -4931,7 +4974,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
           )}
           <div style={{ width: "100%", flex: 1, minHeight: 300 }}>
             <ResponsiveContainer width="100%" height="100%" minHeight={300}>
-              <BarChart data={tendencia} barGap={8} barCategoryGap="24%" margin={{ top: 18 }}>
+              <BarChart data={tendencia} barGap={4} barCategoryGap="9%" margin={{ top: 18 }}>
                 <defs>
                   <linearGradient id="gPago" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={C.gradOut[0]} /><stop offset="100%" stopColor={C.gradOut[1]} />
@@ -5100,8 +5143,8 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
                       </span>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <div style={{ flex: 1, height: 10, borderRadius: 5, background: C.border, overflow: "hidden" }}>
-                        <div style={{ width: `${pct}%`, height: "100%", borderRadius: 5, background: "linear-gradient(90deg, #00E0A8, #22D3EE)" }} />
+                      <div style={{ flex: 1, height: 20, borderRadius: 10, background: C.border, overflow: "hidden" }}>
+                        <div style={{ width: `${pct}%`, height: "100%", borderRadius: 10, background: "linear-gradient(90deg, #00E0A8, #22D3EE)" }} />
                       </div>
                       <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11, color: falta > 0.005 ? C.faint : C.emerald, minWidth: 92, textAlign: "right", flexShrink: 0 }}>
                         {falta > 0.005 ? (hidden ? "•••" : `${r.Pendente ? "falta " : "−"}${fmtBRL(falta)}`) : "✓"}
@@ -5390,14 +5433,16 @@ function useClima() {
     try { const c = JSON.parse(localStorage.getItem("pt_clima") || "null"); if (c && Date.now() - c.t < 30 * 60 * 1000) return c.d; } catch (e) {}
     return null;
   });
+  const [falhou, setFalhou] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   useEffect(() => {
     if (clima) return;
-    let vivo = true;
+    let vivo = true, temPos = false;
+    setFalhou(false);
     const buscar = async (pos) => {
       try {
-        const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
+        const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 9000);
         const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos.lat.toFixed(3)}&longitude=${pos.lon.toFixed(3)}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1`, { signal: ctl.signal });
-        clearTimeout(to);
         const j = await r.json();
         let nome = pos.nome || null;
         if (!nome) {
@@ -5406,38 +5451,45 @@ function useClima() {
             nome = g.city || g.locality || null;
           } catch (e) {}
         }
+        clearTimeout(to);
         const d = { temp: Math.round(j.current.temperature_2m), code: j.current.weather_code, max: Math.round(j.daily.temperature_2m_max[0]), min: Math.round(j.daily.temperature_2m_min[0]), chuva: j.daily.precipitation_probability_max ? j.daily.precipitation_probability_max[0] : null, nome };
         if (!vivo || !(d.temp === d.temp)) return;
-        try { localStorage.setItem("pt_clima", JSON.stringify({ t: Date.now(), d })); } catch (e) {}
-        setClima(d);
-      } catch (e) { /* sem clima: o card mostra só o dia */ }
+        if (pos !== CLIMA_FALLBACK || !temPos) {
+          try { if (pos !== CLIMA_FALLBACK) localStorage.setItem("pt_clima", JSON.stringify({ t: Date.now(), d })); } catch (e) {}
+          setClima(d);
+        }
+      } catch (e) { if (vivo && !temPos) setFalhou(true); }
     };
+    // Espera a localização por até 3,5 s; se demorar (ou o iPad pedir permissão), mostra Cuiabá já e troca quando a posição chegar.
+    const t = setTimeout(() => { if (!temPos) buscar(CLIMA_FALLBACK); }, 3500);
     if (typeof navigator !== "undefined" && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        (p) => buscar({ lat: p.coords.latitude, lon: p.coords.longitude, nome: null }),
-        () => buscar(CLIMA_FALLBACK),
-        { timeout: 8000, maximumAge: 30 * 60 * 1000 }
+        (p) => { temPos = true; buscar({ lat: p.coords.latitude, lon: p.coords.longitude, nome: null }); },
+        () => { if (!temPos) buscar(CLIMA_FALLBACK); },
+        { timeout: 12000, maximumAge: 30 * 60 * 1000 }
       );
     } else buscar(CLIMA_FALLBACK);
-    return () => { vivo = false; };
-  }, []);
-  return clima;
+    return () => { vivo = false; clearTimeout(t); };
+  }, [tentativa]);
+  return { clima, falhou, tentar: () => { setFalhou(false); setTentativa(n => n + 1); } };
 }
 const DIAS_SEMANA_LONGO = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 function HojeCard({ hoje, resumo }) {
-  const clima = useClima();
+  const { clima, falhou, tentar } = useClima();
   const [yy, mm, dd] = hoje.split("-").map(Number);
   const dt = new Date(yy, mm - 1, dd);
   const cl = clima ? climaDe(clima.code) : null;
   return (
-    <div style={{ borderRadius: 16, padding: "14px 16px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)" }}>
-      <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 0.7, textTransform: "uppercase", color: "#4FE8BE" }}>Hoje</div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 4 }}>
-        <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: 44, lineHeight: 1, letterSpacing: -1, color: "#F3F5FA" }}>{dd}</span>
-        <span style={{ fontSize: 13, color: "#B8C2E8", fontWeight: 600, lineHeight: 1.25 }}>{DIAS_SEMANA_LONGO[dt.getDay()]}<br />{MESES[mm - 1].toLowerCase()}</span>
+    <div style={{ borderRadius: 16, padding: "14px 16px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 10, boxSizing: "border-box" }}>
+      <div>
+        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 0.7, textTransform: "uppercase", color: "#4FE8BE" }}>Hoje</div>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 4 }}>
+          <span style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: 44, lineHeight: 1, letterSpacing: -1, color: "#F3F5FA" }}>{dd}</span>
+          <span style={{ fontSize: 13, color: "#B8C2E8", fontWeight: 600, lineHeight: 1.25 }}>{DIAS_SEMANA_LONGO[dt.getDay()]}<br />{MESES[mm - 1].toLowerCase()}</span>
+        </div>
       </div>
-      {cl && (
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.1)" }}>
+      {cl ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.1)" }}>
           <cl.Ic size={26} style={{ color: "#FFC53D", flexShrink: 0 }} />
           <div style={{ minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
@@ -5448,8 +5500,14 @@ function HojeCard({ hoje, resumo }) {
             {clima.nome && <div style={{ fontSize: 11.5, color: "#8B93B5", lineHeight: 1.35, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{clima.nome}</div>}
           </div>
         </div>
+      ) : (
+        <div style={{ paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.1)", fontSize: 11.5, color: "#8B93B5" }}>
+          {falhou
+            ? <button type="button" className="tap" onClick={tentar} style={{ border: "none", background: "transparent", color: "#8B93B5", fontFamily: "inherit", fontSize: 11.5, padding: 0, cursor: "pointer", textAlign: "left" }}>Clima indisponível · tocar para tentar</button>
+            : "Buscando o clima…"}
+        </div>
       )}
-      {resumo && <div style={{ fontSize: 12, color: "#D5DBF5", marginTop: cl ? 10 : 12, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{resumo}</div>}
+      {resumo && <div style={{ fontSize: 12, color: "#D5DBF5", lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{resumo}</div>}
     </div>
   );
 }
@@ -5492,15 +5550,21 @@ function CalendarioTab({ custos, receitas, demandas, fixos = [], jumpTarget, onC
     const dm = (x) => `${x.slice(8, 10)}/${x.slice(5, 7)}`;
     const lista = (arr) => arr.slice(0, 2).map(x => x.nome).join(", ") + (arr.length > 2 ? ` +${arr.length - 2}` : "");
     const out = [];
+    {
+      const eh = porDia[hoje] || { pagos: [], rec: [], pend: [], tarefas: [] };
+      const hj = [
+        ...eh.tarefas.filter(t => t.status !== "Concluída").map(t => ({ nome: tituloBonito(t.nome) })),
+        ...eh.pend.map(c => ({ nome: tituloBonito(c.descricao) }))
+      ];
+      const np = eh.pagos.length, nr = eh.rec.length;
+      const partes = [np ? `${np} ${np === 1 ? "pago" : "pagos"}` : "", nr ? `${nr} ${nr === 1 ? "entrada" : "entradas"}` : ""].filter(Boolean);
+      out.hojeTxt = hj.length
+        ? `${hj.length} ${hj.length === 1 ? "compromisso" : "compromissos"}: ${lista(hj)}`
+        : (partes.length ? `Nada a vencer · ${partes.join(" e ")} hoje` : "Nada marcado para hoje");
+    }
     if (mes === currentMonth()) {
-      const atr = ev.filter(x => x.iso < hoje), hj = ev.filter(x => x.iso === hoje), prox = ev.filter(x => x.iso > hoje);
+      const atr = ev.filter(x => x.iso < hoje), prox = ev.filter(x => x.iso > hoje);
       if (atr.length) out.push({ cor: "#FF8A76", r: "Atrasado", t: lista(atr) });
-      out.hojeTxt = hj.length ? `${hj.length} ${hj.length === 1 ? "compromisso" : "compromissos"} hoje: ${lista(hj)}` : (() => {
-        const eh = porDia[hoje] || { pagos: [], rec: [] };
-        const np = eh.pagos.length, nr = eh.rec.length;
-        const partes = [np ? `${np} ${np === 1 ? "pago" : "pagos"}` : "", nr ? `${nr} ${nr === 1 ? "entrada" : "entradas"}` : ""].filter(Boolean);
-        return partes.length ? `Nada a vencer hoje · ${partes.join(" e ")} no dia.` : "Nada marcado para hoje.";
-      })();
       if (prox.length) out.push({ cor: "#FFC53D", r: "Próximo", t: `${dm(prox[0].iso)} · ${prox[0].nome}${prox.length > 1 ? ` (+${prox.length - 1})` : ""}` });
     } else if (ev.length) {
       out.push({ cor: "#B8C2E8", r: "Primeiro", t: `${dm(ev[0].iso)} · ${ev[0].nome}` });
@@ -5517,7 +5581,7 @@ function CalendarioTab({ custos, receitas, demandas, fixos = [], jumpTarget, onC
       <TabHero titulo="Calendário" mesLabel={monthLabel(mes)} onLabelClick={() => setSeletor(true)}
         destaque={{ rotulo: "Eventos no mês", valor: String(total), sub: null }}
         chips={[{ t: `${nPagos} ${nPagos === 1 ? "pago" : "pagos"}`, cor: "#B8C2E8" }, ...(nPend > 0 ? [{ t: `${nPend} a pagar`, cor: "#FFC53D" }] : nFixosFaltam > 0 ? [{ t: `${nFixosFaltam} ${nFixosFaltam === 1 ? "fixo" : "fixos"} a lançar`, cor: "#FFC53D" }] : nPagos > 0 ? [{ t: "tudo pago", cor: "#4FE8BE" }] : []), { t: `${nRec} ${nRec === 1 ? "entrada" : "entradas"}`, cor: "#4FE8BE" }, { t: `${nTar} ${nTar === 1 ? "tarefa" : "tarefas"}` }]}
-        lateral={mes === currentMonth() ? <HojeCard hoje={hoje} resumo={linhasHero.hojeTxt} /> : null}
+        lateral={<HojeCard hoje={hoje} resumo={linhasHero.hojeTxt} />}
         aposChips={linhasHero.length ? <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{linhasHero.map((l, i) => <div key={i} style={{ fontSize: 13.5, lineHeight: 1.4, color: "#D5DBF5" }}><span style={{ color: l.cor, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.5, fontSize: 11, marginRight: 10 }}>{l.r}</span>{l.t}</div>)}</div> : null}
         onPrev={() => setMes(shiftMonth(mes, -1))} onNext={() => setMes(shiftMonth(mes, 1))} />
       <div className="in" style={{ background: C.card, boxShadow: shadowSm, borderRadius: 16, padding: 20, marginBottom: 20 }}>
@@ -6193,7 +6257,7 @@ function ReceitasTab({ receitas, onAdd, onRemove, onUpdate, inicioContagem, jump
         {r.valorRecebido != null && Math.abs(Number(r.valorRecebido) - Number(r.valorPrevisto || 0)) > 0.005 && (
           <div style={{ fontSize: 10.5, color: C.faint, marginTop: 3 }}>previsto {fmtBRL(r.valorPrevisto)}</div>
         )}
-        <div style={{ marginTop: 5 }}><StatusPill status={r.status} /></div>
+        {r.status !== "Recebido" && r.status !== "Pendente" && <div style={{ marginTop: 5 }}><StatusPill status={r.status} /></div>}
       </div>
     </>
   );
@@ -6276,13 +6340,13 @@ function ReceitasTab({ receitas, onAdd, onRemove, onUpdate, inicioContagem, jump
                 <div style={{ height: 10, display: "flex", alignItems: "center", justifyContent: "center", marginTop: 3 }}>
                   <span style={{ width: 14, height: 6, borderRadius: 3, background: "#FFC53D", opacity: 0.55 }} />
                 </div>
-                <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 9.5, fontWeight: 700, color: "#FFC53D", marginTop: 2, whiteSpace: "nowrap" }}>{g.faltam ? `${g.faltam} × ${fmtBRL(g.unidade).replace("R$", "").trim()}` : fmtBRL(g.valor).replace("R$", "").trim()}</div>
+                <div className="recEspVal" style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 9.5, fontWeight: 700, color: "#FFC53D", marginTop: 2, whiteSpace: "nowrap" }}>{g.faltam ? `${g.faltam} × ${fmtBRL(g.unidade).replace("R$", "").trim()}` : fmtBRL(g.valor).replace("R$", "").trim()}</div>
               </button>
             ))}
           </div>
         ) : null}
         rodapeExtra={esperadas.some(g => g.faltam) ? (
-          <button type="button" className="tap" onClick={() => dispensarBC(mesFiltro)} style={{ border: "none", background: "transparent", color: "#8B93B5", fontFamily: "inherit", fontSize: 11, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", cursor: "pointer", padding: "8px 4px" }}>Dispensar BC</button>
+          <button type="button" className="tap" onClick={() => dispensarBC(mesFiltro)} style={{ border: "1px solid rgba(139,147,181,0.35)", borderRadius: 10, background: "transparent", color: "#A3ABC8", fontFamily: "inherit", fontSize: 11, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", cursor: "pointer", padding: "8px 12px" }}>Dispensar BC</button>
         ) : null}
         acao={{ label: "Nova", onClick: openNew }}
         onPrev={() => setMesFiltro(m => shiftMonth(m, -1))} onNext={() => setMesFiltro(m => shiftMonth(m, 1))} />
@@ -6403,7 +6467,7 @@ function MonthCard({ nome, pago, saldo, status, pctLiquidado, temDados, atual, f
           <span style={{ fontWeight: 700, fontSize: 14, color: C.ink }}>{nome}</span>
         </span>
         {temDados && (quitado
-          ? <Check size={16} color={C.emerald} strokeWidth={2} style={{ flexShrink: 0 }} />
+          ? (fixosFaltam > 0 ? <AlertCircle size={16} color={C.amber} style={{ flexShrink: 0 }} /> : <Check size={16} color={C.emerald} strokeWidth={2} style={{ flexShrink: 0 }} />)
           : status === "Pendências" ? <AlertCircle size={16} color={C.amber} style={{ flexShrink: 0 }} /> : null)}
       </div>
       {temDados ? (
@@ -6762,10 +6826,12 @@ function DemandasTab({ demandas, onAdd, onRemove, onUpdate, onStatusChange, jump
     const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
     const cont = {};
     demandas.filter(d => d.status !== "Concluída" && d.prazo).forEach(d => { cont[d.prazo] = (cont[d.prazo] || 0) + 1; });
+    // Atrasadas recentes (as de 30+ dias ficam recolhidas) aparecem como ponto coral no "hoje".
+    const atrRec = demandas.filter(d => d.status !== "Concluída" && d.prazo && d.prazo < todayISO() && (diasAteVenc(d.prazo) ?? 0) > -PARADA_DIAS).length;
     return Array.from({ length: 14 }, (_, i) => {
       const dt = new Date(hoje); dt.setDate(hoje.getDate() + i);
       const iso = localISO(dt);
-      return { iso, dow: "DSTQQSS"[dt.getDay()], dia: dt.getDate(), n: cont[iso] || 0, hoje: i === 0 };
+      return { iso, dow: "DSTQQSS"[dt.getDay()], dia: dt.getDate(), n: cont[iso] || 0, atr: i === 0 ? atrRec : 0, hoje: i === 0 };
     });
   }, [demandas]);
   const [showAdiar, setShowAdiar] = useState(false);
