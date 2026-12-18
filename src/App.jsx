@@ -794,30 +794,43 @@ function useMesCorrenteAuto(setMes) {
   }, []);
 }
 
-function Modal({ title, onClose, children, footer, headerExtra, alto = false, bottomInset = 0, maxAltura = 0 }) {
+function Modal({ title, onClose, children, footer, headerExtra, alto = false, bottomInset = 0, maxAltura = 0, fixa = false, compacto = false }) {
   // Enquanto há janela aberta, o "+" rápido some (a ponta dele aparecia na borda da janela).
   useEffect(() => {
     document.body.classList.add("modal-aberto");
     return () => document.body.classList.remove("modal-aberto");
   }, []);
+  // Altura sempre pela área visível (dvh). Em tela larga sobram 140px no topo: título e X nunca ficam atrás da barra do navegador.
+  const largo = typeof window !== "undefined" && window.innerWidth >= 700;
+  const teto = maxAltura > 0 ? `${largo ? Math.max(320, maxAltura - 124) : maxAltura}px` : null;
   return (
     <div style={{
       position: "fixed", inset: 0, background: "#151A2E99", zIndex: 50,
       display: "flex", alignItems: "flex-end", justifyContent: "center",
       padding: bottomInset > 0 ? `0 0 ${bottomInset + 8}px` : (alto ? "0 0 10px" : "0 0 min(5vh, 36px)")
     }} onClick={onClose}>
+      <style>{`
+        .ptJanela { max-height: 90vh; max-height: 90dvh; }
+        .ptJanela.ptFixa { height: 90vh; height: 90dvh; }
+        @media (min-width: 700px) {
+          .ptJanela { max-height: calc(100vh - 140px - min(5vh, 36px)); max-height: calc(100dvh - 140px - min(5vh, 36px)); }
+          .ptJanela.ptAlta { min-height: calc(100dvh - 140px - min(5vh, 36px)); }
+          .ptJanela.ptFixa { height: calc(100vh - 140px - min(5vh, 36px)); height: calc(100dvh - 140px - min(5vh, 36px)); }
+        }
+      `}</style>
       <div
+        className={`ptJanela${alto ? " ptAlta" : ""}${fixa ? " ptFixa" : ""}`}
         onClick={e => e.stopPropagation()}
         style={{
-          background: C.card, width: "100%", maxWidth: "min(96vw, 1040px)", maxHeight: maxAltura > 0 ? `${maxAltura}px` : bottomInset > 0 ? `calc(100vh - ${bottomInset}px - 24px)` : (alto ? "calc(100vh - 20px)" : "90vh"), minHeight: alto ? "88vh" : undefined,
+          background: C.card, width: "100%", maxWidth: "min(96vw, 1040px)", ...(teto ? { maxHeight: teto, ...(fixa ? { height: teto } : {}), minHeight: 0 } : {}),
           borderRadius: 24, overflow: "hidden", display: "flex", flexDirection: "column",
           boxShadow: "0 -8px 30px #0004", animation: "slideUp .25s ease-out"
         }}
       >
-        <div style={{ padding: "28px 28px 0", flexShrink: 0 }}>
-          <div style={{ width: 36, height: 4, borderRadius: 4, background: C.border, margin: "0 auto 16px" }} />
+        <div style={{ padding: compacto ? "14px 20px 0" : "28px 28px 0", flexShrink: 0 }}>
+          {!compacto && <div style={{ width: 36, height: 4, borderRadius: 4, background: C.border, margin: "0 auto 16px" }} />}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-            <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: 28, letterSpacing: -0.6, lineHeight: 1.1, color: C.ink }}>{title}</h3>
+            <h3 style={{ margin: 0, fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: compacto ? 20 : 28, letterSpacing: -0.6, lineHeight: 1.1, color: C.ink }}>{title}</h3>
             {headerExtra}
             <button onClick={onClose} style={{
               border: "none", background: C.border, borderRadius: "50%", width: 32, height: 32,
@@ -836,10 +849,18 @@ function Modal({ title, onClose, children, footer, headerExtra, alto = false, bo
             {footer}
           </div>
         )}
-        {!footer && <div style={{ height: 28, flexShrink: 0 }} />}
+        {!footer && <div style={{ height: "calc(12px + env(safe-area-inset-bottom))", flexShrink: 0 }} />}
       </div>
     </div>
   );
+}
+
+// Data em linha de lista: inteira em tela larga; no celular dd/mm (com o ano só quando não é o atual).
+function DataLinha({ d }) {
+  const t = String(d || "");
+  if (t.length < 10) return <>{fmtDate(d)}</>;
+  const ano = t.slice(0, 4) !== todayISO().slice(0, 4) ? `/${t.slice(2, 4)}` : "";
+  return <><span className="hdFull">{fmtDate(d)}</span><span className="hdCurto">{`${t.slice(8, 10)}/${t.slice(5, 7)}${ano}`}</span></>;
 }
 
 function SummaryCard({ icon, label, value, tone = "ink", sub }) {
@@ -926,7 +947,20 @@ const NAV_ITEMS = [
 
 // Global action, not a screen: reachable from any tab, opens a sheet on top
 // of whatever the person is doing, and returns them there once confirmed.
-function QuickAddFab({ onAddCusto, onAddReceita, onAddDemanda, demandas = [], onResolveDemanda, ocultarBotao = false }) {
+// + Rápido aprende com o uso: só SUGERE (fonte mais usada, com 2+ lançamentos e 60% ou mais; último valor pago). Nada é salvo sem conferir.
+function sugerirPeloHistorico(descricao, custos) {
+  const k = nomeBaseCusto(descricao);
+  if (!k) return {};
+  const iguais = custos.filter(c => nomeBaseCusto(c.descricao) === k);
+  const cont = {};
+  iguais.forEach(c => { if (c.fonte) cont[c.fonte] = (cont[c.fonte] || 0) + 1; });
+  const total = Object.values(cont).reduce((a, b) => a + b, 0);
+  const top = Object.entries(cont).sort((a, b) => b[1] - a[1])[0];
+  const ultimo = iguais.filter(c => Number(c.valorPago) > 0).sort((a, b) => String(b.dataPagamento || b.mes).localeCompare(String(a.dataPagamento || a.mes)))[0];
+  return { fonte: top && total >= 2 && top[1] / total >= 0.6 ? top[0] : null, valor: ultimo ? Number(ultimo.valorPago) : null };
+}
+
+function QuickAddFab({ custos = [], onAddCusto, onAddReceita, onAddDemanda, demandas = [], onResolveDemanda, ocultarBotao = false }) {
   const [open, setOpen] = useState(false);
   // Atalho "Rápido" do Início abre o mesmo lançamento rápido por texto.
   useEffect(() => {
@@ -961,7 +995,15 @@ function QuickAddFab({ onAddCusto, onAddReceita, onAddDemanda, demandas = [], on
       if (!continuar) return;
     }
     // Amounts go into the editable field in Brazilian format ("2.675,00").
-    setDraft(parsed.map(d => ({ ...d, valor: isValorValido(d.valor) ? fmtValorInput(d.valor) : "", prioridade: "Média" })));
+    setDraft(parsed.map(d => {
+      const base = { ...d, valor: isValorValido(d.valor) ? fmtValorInput(d.valor) : "", prioridade: "Média" };
+      if (d.tipo !== "custo") return base;
+      const s = sugerirPeloHistorico(d.descricao, custos);
+      const aviso = [];
+      if (!base.fonte && s.fonte) { base.fonte = s.fonte; aviso.push("fonte mais usada"); }
+      if (!base.valor && s.valor && parsed.length === 1) { base.valor = fmtValorInput(s.valor); aviso.push("último valor pago"); }
+      return aviso.length ? { ...base, sugerido: aviso.join(" e ") } : base;
+    }));
     setStep("review");
   };
 
@@ -1085,7 +1127,7 @@ function QuickAddFab({ onAddCusto, onAddReceita, onAddDemanda, demandas = [], on
             )}
             {draft.map((d, i) => (
               <div key={i} style={{
-                display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12,
+                display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 12,
                 ...(draft.length > 1 ? { padding: 14, border: `1px solid ${C.border}`, borderRadius: 14 } : {})
               }}>
                 {draft.length > 1 && (
@@ -1125,6 +1167,9 @@ function QuickAddFab({ onAddCusto, onAddReceita, onAddDemanda, demandas = [], on
                   <SelectInput options={d.tipo === "custo" ? STATUS_CUSTO : STATUS_RECEITA} value={d.status || "Pendente"} onChange={e => updateDraft(i, { status: e.target.value })} />
                 </Field>
                 </>)}
+                {d.sugerido && d.tipo === "custo" && (
+                  <div style={{ gridColumn: "span 2", fontSize: 12, color: C.amber, lineHeight: 1.5 }}>Sugerido pelo seu histórico: {d.sugerido}. Confira antes de salvar.</div>
+                )}
                 {d.matchedDemandaId && (
                   <label style={{
                     gridColumn: "span 2", display: "flex", alignItems: "center", gap: 8,
@@ -1258,6 +1303,16 @@ function instalarComoApp(claro) {
 }
 
 export default function App() {
+  // No toque, o balão do gráfico ficava preso: ao tocar fora do gráfico ele se fecha.
+  useEffect(() => {
+    const fechar = (e) => {
+      document.querySelectorAll(".recharts-wrapper").forEach(w => {
+        if (!w.contains(e.target)) w.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
+      });
+    };
+    document.addEventListener("pointerdown", fechar, true);
+    return () => document.removeEventListener("pointerdown", fechar, true);
+  }, []);
   useEffect(() => { document.title = "Pauta Tutti"; }, []);
   const [user, setUser] = useState(undefined); // undefined = checking, null = logged out
   const [authError, setAuthError] = useState("");
@@ -1667,9 +1722,9 @@ export default function App() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 12.5, color: "#B8C2E8", fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.6 }}>
-              {saudacao}, {greeting} · {hojeLabel}
+              <span style={{ display: "inline-block", whiteSpace: "nowrap" }}>{saudacao}, {greeting}</span>{" "}<span style={{ display: "inline-block", whiteSpace: "nowrap" }}>· {hojeLabel}</span>
             </div>
-            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "clamp(30px, 9vw, 38px)", letterSpacing: -1, color: "#F3F5FA", lineHeight: 1, marginTop: 6 }}>
+            <div style={{ fontFamily: "'Fraunces', serif", fontWeight: 700, fontSize: "clamp(25px, 7.6vw, 38px)", letterSpacing: -1, color: "#F3F5FA", lineHeight: 1, marginTop: 6, whiteSpace: "nowrap" }}>
               Pauta Tutti
             </div>
           </div>
@@ -1694,6 +1749,7 @@ export default function App() {
         .heroLateral { position: absolute; right: 22px; top: 68px; bottom: 20px; width: clamp(214px, 33%, 300px); display: flex; flex-direction: column; }
         .heroLateral > * { flex: 1; }
         @media (max-width: 760px) { .heroLateral { position: relative; right: auto; top: auto; bottom: auto; width: auto; margin-top: 14px; display: block; } }
+        ${temaAtual === "claro" ? `[style^="color: rgb(0, 166, 126)"], [style*="; color: rgb(0, 166, 126)"] { color: #007257 !important; }` : ""}
         button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid ${C.emerald}; outline-offset: 1px; }
         .tap { transition: transform .15s cubic-bezier(.34,1.56,.64,1), box-shadow .15s ease, filter .15s ease; }
         @media (hover: hover) and (pointer: fine) {
@@ -1717,6 +1773,8 @@ export default function App() {
         }
         @media (max-width: 560px) {
           .projVal { text-align: left !important; }
+          .projRot { width: 54px !important; font-size: 10.5px !important; }
+          .projNum { min-width: 0 !important; font-size: 11px !important; }
           .tilesAn > :last-child:nth-child(odd) { grid-column: 1 / -1; }
           #pt-analises { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
           #pt-analises::-webkit-scrollbar { display: none; }
@@ -1784,7 +1842,7 @@ export default function App() {
 
       <BottomNav tab={tab} setTab={setTab} />
       <ConfirmHost />
-      <QuickAddFab onAddCusto={addCusto} onAddReceita={addReceita} onAddDemanda={addDemanda} demandas={data.demandas} onResolveDemanda={(id) => updateDemandaStatus(id, "Concluída")} ocultarBotao={true} />
+      <QuickAddFab custos={data.custos} onAddCusto={addCusto} onAddReceita={addReceita} onAddDemanda={addDemanda} demandas={data.demandas} onResolveDemanda={(id) => updateDemandaStatus(id, "Concluída")} ocultarBotao={true} />
 
       {saveError && (
         <div style={{
@@ -1955,7 +2013,7 @@ function BalanceHero({ pix, saldo, trendAtual, trendAnterior, mesLabel, hidden, 
                 <span key={c.fonte} style={{ fontSize: 11.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", borderRadius: 999, padding: "4px 10px", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)", color: "#B8BFDB" }}>
                   {c.fonte === "Conta Salário" ? "CS" : c.fonte === "Conta Corrente" ? "CC" : c.fonte}{" "}
                   {(() => { const mov = c.saldo - (c.sobra || 0); return <strong style={{ color: mov < 0 ? "#FF8A76" : "#4FE8BE" }}>{mov < 0 ? "−" : "+"}{fmtBRL(Math.abs(mov)).replace("R$", "").trim()}</strong>; })()}
-                  {c.sobra > 0 && <span style={{ fontWeight: 500, color: "#8B93B5" }}> · sobra {fmtBRL(c.sobra).replace("R$", "").trim()} de antes</span>}
+                  {c.sobra > 0 && <span style={{ fontWeight: 500, color: "#8B93B5" }}> · sobra {fmtBRL(c.sobra).replace("R$", "").trim()}<span className="hdFull"> de antes</span></span>}
                 </span>
               ))}
             </div>
@@ -2201,7 +2259,7 @@ function useCentralAvisos(custos, demandas, fixos, dias = 14, diaHoje = null) {
       const ant = custos.find(c => c.mes === shiftMonth(mes, -1) && normDesc(c.descricao) === normDesc(f.descricao));
       const v = Number(f.valorPago || f.valor || 0) || (ant ? Number(ant.valorPrevisto || ant.valorPago || 0) : 0);
       lista.push({
-        id: `f-${f.id || f.descricao}`, tipo: "Fixo", label: f.descricao, data, fixo: true, fixoRef: f, valor: v > 0 ? v : null, atrasado: d < 0,
+        id: `f-${f.id || f.descricao}`, tipo: "Fixo", label: f.descricao, data, fixo: true, fixoRef: f, valor: v > 0 ? v : null, estimado: !(Number(f.valorPago || f.valor || 0) > 0) && v > 0, atrasado: d < 0,
         sub: d < 0 ? `a lançar · venceu há ${-d} ${-d === 1 ? "dia" : "dias"}` : d === 0 ? "a lançar · vence hoje" : d === 1 ? "a lançar · vence amanhã" : `a lançar · vence em ${d} dias`
       });
     });
@@ -2423,12 +2481,12 @@ function TituloCard({ Icone, children, direita = null, sufixo = null, sub = null
 function ProjBar({ label, done, pending, color, max, hidden }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-      <span style={{ width: 62, fontSize: 11.5, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: 0.3 }}>{label}</span>
+      <span className="projRot" style={{ width: 62, fontSize: 11.5, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: 0.3 }}>{label}</span>
       <div style={{ flex: 1, height: 28, borderRadius: 14, background: C.border, overflow: "hidden", display: "flex" }}>
         <div style={{ width: `${(done / max) * 100}%`, background: color }} />
         <div style={{ width: `${(pending / max) * 100}%`, background: `repeating-linear-gradient(135deg, ${color}88 0 6px, ${color}33 6px 12px)` }} />
       </div>
-      <span style={{ minWidth: 130, textAlign: "right", fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: C.ink }}>
+      <span className="projNum" style={{ minWidth: 130, textAlign: "right", fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: C.ink }}>
         {hidden ? "•••" : fmtBRL(done + pending)}
       </span>
     </div>
@@ -3399,7 +3457,7 @@ function ProximosDiasCard({ itens, onOpenItem, onAcao, onSecundaria = null, hidd
                   <span style={{ color: cor(it.tipo), fontWeight: 700 }}>{it.tipo}</span> · {it.sub}
                 </div>
               </div>
-              {it.valor ? <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: C.muted, flexShrink: 0, minWidth: 74, textAlign: "right" }}>{hidden ? "•••" : fmtBRL(it.valor)}</span> : (it.tipo === "Fixo" || (it.tipo === "Custo" && it.valor === 0)) ? <span style={{ fontSize: 11, color: C.faint, flexShrink: 0, minWidth: 74, textAlign: "right" }}>sem valor</span> : <span style={{ flexShrink: 0, minWidth: 74 }} />}
+              {it.valor ? <span style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 12, color: C.muted, flexShrink: 0, minWidth: 74, textAlign: "right" }}>{hidden ? "•••" : fmtBRL(it.valor)}{it.estimado && <span style={{ display: "block", fontFamily: "'Inter', sans-serif", fontSize: 10, color: C.faint, marginTop: 2 }}>valor estimado</span>}</span> : (it.tipo === "Fixo" || (it.tipo === "Custo" && it.valor === 0)) ? <span style={{ fontSize: 11, color: C.faint, flexShrink: 0, minWidth: 74, textAlign: "right" }}>sem valor</span> : <span style={{ flexShrink: 0, minWidth: 74 }} />}
               <div className="pdBtns">
               {onAcao && (
                 <button type="button" onClick={(e) => { e.stopPropagation(); onAcao(it); }}
@@ -3766,7 +3824,7 @@ function BuscaGlobalModal({ custos, receitas, demandas, fixos = [], compromissos
   const val = { fontFamily: "'IBM Plex Mono', monospace", fontSize: 12.5, color: C.ink, flexShrink: 0 };
   const vazio = res && res.c.length + res.r.length + res.d.length + res.f.length + res.k.length === 0;
   return (
-    <Modal title="Buscar" onClose={onClose} bottomInset={tec > 80 ? tec : 0} maxAltura={tec > 80 && vh > 240 ? vh - 24 : 0}>
+    <Modal title="Buscar" onClose={onClose} fixa compacto={tec > 80 && typeof window !== "undefined" && window.innerWidth < 700} bottomInset={tec > 80 ? tec : 0} maxAltura={tec > 80 && vh > 240 ? vh - 24 : 0}>
       <div style={{ position: "sticky", top: 0, zIndex: 3, background: C.card, paddingBottom: 12, marginBottom: 6 }}>
         <input autoFocus value={q} onChange={e => { setQ(e.target.value); setTodos({ c: false, r: false, d: false, f: false, k: false }); }} placeholder="Custo, receita ou tarefa…" aria-label="Buscar"
           style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${C.border}`, background: C.page, color: C.ink, borderRadius: 14, padding: "14px 16px", fontSize: 16, outline: "none" }} />
@@ -4647,7 +4705,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
       const data = vencimentoDoFixo(f, mesAtual);
       const d = diasAteVenc(data);
       lista.push({
-        id: `f-${f.id || f.descricao}`, tipo: "Fixo", label: f.descricao, data, fixo: true, fixoRef: f, valor: valorFixo(f) > 0 ? valorFixo(f) : null,
+        id: `f-${f.id || f.descricao}`, tipo: "Fixo", label: f.descricao, data, fixo: true, fixoRef: f, valor: valorFixo(f) > 0 ? valorFixo(f) : null, estimado: !(valorFixoCad(f) > 0) && valorFixo(f) > 0,
         sub: d < 0 ? `a lançar · venceu há ${-d} ${-d === 1 ? "dia" : "dias"}` : d === 0 ? "a lançar · vence hoje" : d === 1 ? "a lançar · vence amanhã" : `a lançar · vence em ${d} dias`
       });
     });
@@ -4744,7 +4802,7 @@ function DashboardTab({ jumpTarget = null, onConsumeJump = () => {}, custos, dep
     if (analise === "custos") {
       const top = topCustos[0];
       return [
-        { rotulo: "Falta pagar", valor: fmtBRL(projecao.aPagar), sub: `${projecao.aPagar > 0 ? "ainda previsto" : "tudo pago"}${projecao.estimados.length > 0 ? ` · inclui ${fmtBRL(projecao.estimados.reduce((t, x) => t + x.valor, 0))} estimados` : ""}${fixosFaltam.length > 0 ? ` · ${fixosFaltam.length} ${fixosFaltam.length === 1 ? "fixo" : "fixos"} a lançar` : ""}`, cor: projecao.aPagar > 0 ? C.amber : C.emerald, mask: true },
+        { rotulo: "Falta pagar", valor: fmtBRL(projecao.aPagar), sub: `${projecao.aPagar > 0 ? "ainda previsto" : fixosEst > 0 || fixosSemValor.length > 0 ? "nada pendente" : "tudo pago"}${projecao.estimados.length > 0 ? ` · inclui ${fmtBRL(projecao.estimados.reduce((t, x) => t + x.valor, 0))} estimados` : ""}${fixosFaltam.length > 0 ? ` · ${fixosFaltam.length} ${fixosFaltam.length === 1 ? "fixo" : "fixos"} a lançar` : ""}`, cor: projecao.aPagar > 0 ? C.amber : C.emerald, mask: true },
         ...(top ? [{ rotulo: "Maior custo", valor: top.descricao, sub: `${fmtBRL(top.valor)}${kpis.totalPago > 0 ? ` · ${((top.valor / kpis.totalPago) * 100).toFixed(0)}% do pago` : ""}`, mask: true }] : []),
         ...(porFonte[0] ? [{ rotulo: "Fonte principal", valor: porFonte[0].name, sub: `${pctDe(porFonte[0].value, porFonte)} dos custos` }] : [])
       ];
@@ -5374,6 +5432,8 @@ function DiaModal({ iso, ev, hidden, onClose }) {
   const saiu = ev.pagos.reduce((t, c) => t + Number(c.valorPago || 0), 0);
   const temMov = ev.rec.some(r => r.valorRecebido != null) || ev.pagos.length > 0;
   const vazio = ev.rec.length + ev.pagos.length + ev.pend.length + ev.tarefas.length === 0;
+  // Dentro do dia: maior valor primeiro.
+  const porValor = (f) => (a, b) => Number(f(b) || 0) - Number(f(a) || 0);
   const rotulo = { fontSize: 11, fontWeight: 800, letterSpacing: 0.7, textTransform: "uppercase", color: C.faint, marginBottom: 6 };
   const linha = (key, nome, sub, subCor, direita) => (
     <div key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14, padding: "13px 0", borderBottom: `1px solid ${C.border}` }}>
@@ -5400,10 +5460,10 @@ function DiaModal({ iso, ev, hidden, onClose }) {
         </div>
       )}
       {vazio && <div style={{ color: C.faint, fontSize: 13.5, lineHeight: 1.6, padding: "8px 0 4px" }}>Nada neste dia.</div>}
-      {bloco("Entradas", ev.rec.map(r => linha(`r${r.id}`, tituloBonito(r.descricao), r.valorRecebido != null ? "recebido" : "a receber", r.valorRecebido != null ? C.emerald : C.amber, Number(r.valorRecebido ?? r.valorPrevisto ?? 0) > 0 ? money(Number(r.valorRecebido ?? r.valorPrevisto)) : "sem valor")))}
+      {bloco("Entradas", [...ev.rec].sort(porValor(r => r.valorRecebido ?? r.valorPrevisto)).map(r => linha(`r${r.id}`, tituloBonito(r.descricao), r.valorRecebido != null ? "recebido" : "a receber", r.valorRecebido != null ? C.emerald : C.amber, Number(r.valorRecebido ?? r.valorPrevisto ?? 0) > 0 ? money(Number(r.valorRecebido ?? r.valorPrevisto)) : "sem valor")))}
       {bloco("Custos", [
-        ...ev.pagos.map(c => linha(`p${c.id}`, tituloBonito(c.descricao), `pago${c.fonte ? ` · ${c.fonte}` : ""}`, C.muted, money(Number(c.valorPago || 0)))),
-        ...ev.pend.map(c => { const atr = iso < hoje; return linha(`n${c.id}`, tituloBonito(c.descricao), atr ? "atrasado" : "a pagar", atr ? C.coral : C.amber, Number(c.valorPrevisto) > 0 ? money(Number(c.valorPrevisto)) : "sem valor"); })
+        ...[...ev.pagos].sort(porValor(c => c.valorPago)).map(c => linha(`p${c.id}`, tituloBonito(c.descricao), `pago${c.fonte ? ` · ${c.fonte}` : ""}`, C.muted, money(Number(c.valorPago || 0)))),
+        ...[...ev.pend].sort(porValor(c => c.valorPrevisto)).map(c => { const atr = iso < hoje; return linha(`n${c.id}`, tituloBonito(c.descricao), atr ? "atrasado" : "a pagar", atr ? C.coral : C.amber, Number(c.valorPrevisto) > 0 ? money(Number(c.valorPrevisto)) : "sem valor"); })
       ])}
       {bloco("Tarefas", [...ev.tarefas].sort((a, b) => (a.status === "Concluída") - (b.status === "Concluída") || String(horaDaTarefa(a)).localeCompare(String(horaDaTarefa(b)))).map(t => {
         const feita = t.status === "Concluída";
@@ -5579,7 +5639,7 @@ function CalendarioTab({ custos, receitas, demandas, fixos = [], jumpTarget, onC
   return (
     <div>
       <TabHero titulo="Calendário" mesLabel={monthLabel(mes)} onLabelClick={() => setSeletor(true)}
-        destaque={{ rotulo: "Eventos no mês", valor: String(total), sub: null }}
+        destaque={{ rotulo: "Eventos no mês", valor: String(total), sub: nPend === 0 && nFixosFaltam > 0 ? "fixos a lançar não entram nesta conta" : null }}
         chips={[{ t: `${nPagos} ${nPagos === 1 ? "pago" : "pagos"}`, cor: "#B8C2E8" }, ...(nPend > 0 ? [{ t: `${nPend} a pagar`, cor: "#FFC53D" }] : nFixosFaltam > 0 ? [{ t: `${nFixosFaltam} ${nFixosFaltam === 1 ? "fixo" : "fixos"} a lançar`, cor: "#FFC53D" }] : nPagos > 0 ? [{ t: "tudo pago", cor: "#4FE8BE" }] : []), { t: `${nRec} ${nRec === 1 ? "entrada" : "entradas"}`, cor: "#4FE8BE" }, { t: `${nTar} ${nTar === 1 ? "tarefa" : "tarefas"}` }]}
         lateral={<HojeCard hoje={hoje} resumo={linhasHero.hojeTxt} />}
         aposChips={linhasHero.length ? <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{linhasHero.map((l, i) => <div key={i} style={{ fontSize: 13.5, lineHeight: 1.4, color: "#D5DBF5" }}><span style={{ color: l.cor, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.5, fontSize: 11, marginRight: 10 }}>{l.r}</span>{l.t}</div>)}</div> : null}
@@ -5874,7 +5934,7 @@ function CustosTab({ custos, onAdd, onRemove, onUpdate, jumpTarget, onConsumeJum
           {c.descricao}
         </div>
         <div style={{ fontSize: 11.5, color: C.muted, marginTop: 4, display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0 6px" }}>
-          <span>Venc. {fmtDate(c.vencimento)}{c.dataPagamento ? ` · Pago ${fmtDate(c.dataPagamento)}` : ""} ·</span>
+          <span>Venc. <DataLinha d={c.vencimento} />{c.dataPagamento ? <> · Pago <DataLinha d={c.dataPagamento} /></> : null} ·</span>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
             <span style={{ width: 8, height: 8, borderRadius: 3, background: fonteColor(c.fonte), flexShrink: 0 }} />
             {c.fonte}
@@ -6178,7 +6238,13 @@ function ReceitasTab({ receitas, onAdd, onRemove, onUpdate, inicioContagem, jump
     });
     return new Set(Object.keys(por).filter(k => por[k].size > 1));
   }, [rendas, esperadas]);
-  const rotuloReceita = (t) => (palavrasRepetidas.has(primeiraPalavra(t).toUpperCase()) ? String(tituloCaso(t || "Receita")) : primeiraPalavra(t));
+  const rotuloReceita = (t) => {
+    if (!palavrasRepetidas.has(primeiraPalavra(t).toUpperCase())) return primeiraPalavra(t);
+    const nome = String(tituloCaso(t || "Receita"));
+    const [p, ...resto] = nome.split(" ");
+    // Primeira palavra repetida (Aluguel…): abrevia ela para o que diferencia aparecer no bloco.
+    return resto.length && p.length > 4 ? `${p.slice(0, 2)}. ${resto.join(" ")}` : nome;
+  };
   // Pílulas do herói: uma por entrada já recebida (título + bolinha da conta); no toque abre a própria receita. Título repetido ganha o dia.
   const pilulasRec = useMemo(() => {
     const rec = rendas.filter(r => r.status === "Recebido");
@@ -6240,7 +6306,7 @@ function ReceitasTab({ receitas, onAdd, onRemove, onUpdate, inicioContagem, jump
         <div style={{ fontWeight: 700, color: C.ink, fontSize: 15 }}>{tituloBonito(r.descricao)}</div>
         <div style={{ fontSize: 11.5, color: C.muted, marginTop: 4, display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0 6px" }}>
           <span>
-            {r.status === "Pendente" ? "Previsto para" : "Recebido"} {fmtDate(r.dataRecebimento)}{r.categoria ? ` · ${r.categoria}` : ""}{r.contaDestino ? " ·" : ""}
+            {r.status === "Pendente" ? "Previsto para" : "Recebido"} <DataLinha d={r.dataRecebimento} />{r.categoria ? ` · ${r.categoria}` : ""}{r.contaDestino ? " ·" : ""}
           </span>
           {r.contaDestino && (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
@@ -6856,10 +6922,10 @@ function DemandasTab({ demandas, onAdd, onRemove, onUpdate, onStatusChange, jump
   return (
     <div>
       <TabHero titulo="Tarefas"
-        destaque={{ rotulo: "Em aberto", valor: `${resumo.pendente + resumo.andamento} ${(resumo.pendente + resumo.andamento) === 1 ? "tarefa" : "tarefas"}`, cor: (resumo.pendente + resumo.andamento) > 0 ? "#F3F5FA" : "#4FE8BE", sub: `${resumo.pendente} pendentes · ${resumo.andamento} em andamento · ${resumo.concluida} concluídas` }}
+        destaque={{ rotulo: "Em aberto", valor: `${resumo.pendente + resumo.andamento} ${(resumo.pendente + resumo.andamento) === 1 ? "tarefa" : "tarefas"}`, cor: (resumo.pendente + resumo.andamento) > 0 ? "#F3F5FA" : "#4FE8BE", sub: <>{resumo.pendente} pendentes · {resumo.andamento} em andamento<span className="hdFull"> · </span><br className="hdCurto" />{resumo.concluida} concluídas</> }}
         chips={[
           ...(recentesDem > 0 ? [{ t: `${recentesDem} ${recentesDem === 1 ? "atrasada" : "atrasadas"} · adiar ›`, cor: "#FF8A76", onClick: () => abrirAdiar(false) }] : []),
-          ...(paradasDem > 0 ? [{ t: `${paradasDem} ${paradasDem === 1 ? "atrasada" : "atrasadas"} 30+ dias · adiar ›`, title: `Atrasadas há 30+ dias${paradasEmAnd > 0 ? ` (${paradasEmAnd} em andamento)` : ""}`, cor: "#B8C2E8", onClick: () => abrirAdiar(true) }] : []),
+          ...(paradasDem > 0 ? [{ t: <>{paradasDem} {paradasDem === 1 ? "atrasada" : "atrasadas"} 30+<span className="hdFull"> dias</span>{paradasEmAnd > 0 ? ` · ${paradasEmAnd} em curso` : ""} ›</>, title: `Atrasadas há 30+ dias${paradasEmAnd > 0 ? ` (${paradasEmAnd} em andamento)` : ""}`, cor: "#B8C2E8", onClick: () => abrirAdiar(true) }] : []),
           ...(porPrioridade.length > 1 ? porPrioridade.map(([p, n]) => ({ t: `${p} ${n}`, cor: p === "Alta" ? "#FF8A76" : p === "Média" ? "#FFC53D" : "#4FE8BE" })) : [])
         ]}
         pct={totalDemandas > 0 ? pctConcluido : null}
